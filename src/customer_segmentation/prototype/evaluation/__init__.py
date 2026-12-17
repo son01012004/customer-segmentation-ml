@@ -25,6 +25,7 @@ from customer_segmentation.prototype.evaluation.compare import (
 from customer_segmentation.prototype.evaluation.config_loader import (
     DEFAULT_DEV05_CONFIG_PATH,
     DEV05_CONFIG_TOP_KEY,
+    VALID_LOG_LEVELS,
     Dev05CompareConfig,
     Dev05Config,
     Dev05ConfigError,
@@ -35,7 +36,6 @@ from customer_segmentation.prototype.evaluation.config_loader import (
     Dev05ResearchSafetyConfig,
     Dev05StorageConfig,
     Dev05ValidationConfig,
-    VALID_LOG_LEVELS,
     find_default_dev05_config_path,
     load_dev05_config,
 )
@@ -88,15 +88,15 @@ from customer_segmentation.prototype.evaluation.scope import (
     DEFAULT_METRIC_SET,
     DEFAULT_NOISE_POLICY,
     EVALUATED_SCOPES,
-    EvaluatedScope,
     METRIC_NAMES,
-    METRIC_REASONS,
     METRIC_REASON_BY_STATUS,
+    METRIC_REASONS,
     METRIC_STATUSES,
+    NOISE_POLICIES,
+    EvaluatedScope,
     MetricName,
     MetricReason,
     MetricStatus,
-    NOISE_POLICIES,
     NoisePolicy,
 )
 from customer_segmentation.prototype.evaluation.storage import (

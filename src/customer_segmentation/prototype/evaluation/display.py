@@ -27,9 +27,9 @@ import textwrap
 from typing import Any, Final
 
 from customer_segmentation.prototype.evaluation.manifest import (
+    EvaluationManifest,
     EvaluationMetricEntry,
     EvaluationMetricsResult,
-    EvaluationManifest,
 )
 from customer_segmentation.prototype.evaluation.scope import (
     MetricReason,
@@ -45,9 +45,7 @@ __all__ = [
 ]
 
 
-DEFAULT_DISCLAIMER_TEXT: Final[str] = (
-    "no ranking, recommendation, or winner annotation is emitted"
-)
+DEFAULT_DISCLAIMER_TEXT: Final[str] = "no ranking, recommendation, or winner annotation is emitted"
 
 # Words that MUST NOT appear in DEV-05 display output (R-EVAL-08 / R-EVAL-15).
 # The disclaimer is the single allowed occurrence (negation pattern).
@@ -90,9 +88,7 @@ def format_metrics_table(
         (em-dash), per OQ-EVAL-06 display convention.
     """
     lines: list[str] = []
-    lines.append(
-        f"{'metric':<24} {'value':>12}   {'status':<16}  reason"
-    )
+    lines.append(f"{'metric':<24} {'value':>12}   {'status':<16}  reason")
     lines.append("-" * 72)
     for metric_name in ("silhouette", "davies_bouldin", "calinski_harabasz"):
         entry = result.entries[metric_name]
@@ -102,9 +98,7 @@ def format_metrics_table(
             # Right-pad the placeholder to the value column width.
             value_str = f"{missing_value_placeholder:>12}"
         status_str = f"[{entry.status}]"
-        lines.append(
-            f"{metric_name:<24} {value_str}   {status_str:<16}  {entry.reason}"
-        )
+        lines.append(f"{metric_name:<24} {value_str}   {status_str:<16}  {entry.reason}")
     return "\n".join(lines)
 
 

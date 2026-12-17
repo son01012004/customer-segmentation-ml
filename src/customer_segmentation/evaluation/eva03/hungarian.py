@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from customer_segmentation.evaluation.eva03.label_compare import (
@@ -66,13 +65,9 @@ def compute_hungarian_summary(
     """
     rows: list[dict[str, Any]] = []
     if pair_selector != "first_two":
-        raise ValueError(
-            f"Unsupported pair_selector {pair_selector!r}. Use 'first_two'."
-        )
+        raise ValueError(f"Unsupported pair_selector {pair_selector!r}. Use 'first_two'.")
 
-    for (block, algo), df_a in labels_df.groupby(
-        ["block", "algorithm"], sort=True
-    ):
+    for (block, algo), df_a in labels_df.groupby(["block", "algorithm"], sort=True):
         if block not in ("R", "S", "N"):
             continue
         if len(df_a["run_id"].unique()) < 2:
@@ -83,12 +78,12 @@ def compute_hungarian_summary(
             df_sorted = df_a.copy()
             df_sorted["_sort"] = df_a.apply(
                 lambda r: (
-                    float(r.get("sigma") or 0.0)
-                    if pd.notna(r.get("sigma"))
-                    else 0.0,
-                    float(r.get("perturbation_seed") or -1.0)
-                    if pd.notna(r.get("perturbation_seed"))
-                    else -1.0,
+                    float(r.get("sigma") or 0.0) if pd.notna(r.get("sigma")) else 0.0,
+                    (
+                        float(r.get("perturbation_seed") or -1.0)
+                        if pd.notna(r.get("perturbation_seed"))
+                        else -1.0
+                    ),
                 ),
                 axis=1,
             )
@@ -116,7 +111,7 @@ def compute_hungarian_summary(
         )
         total = max(assign.total_customers, 1)
         for src, tgt, ovr in zip(
-            assign.source_labels, assign.target_labels, assign.overlap_counts
+            assign.source_labels, assign.target_labels, assign.overlap_counts, strict=False
         ):
             rows.append(
                 {

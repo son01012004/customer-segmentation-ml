@@ -165,9 +165,7 @@ def build_reproducibility_report(
                 f"runs `{h.run_id_a}` ↔ `{h.run_id_b}`\n\n"
                 "- Total non-noise customers in alignment: "
                 f"{h.total_customers}\n"
-                "- Matched cluster pairs: {n_pairs}\n".format(
-                    n_pairs=len(h.source_labels)
-                )
+                "- Matched cluster pairs: {n_pairs}\n".format(n_pairs=len(h.source_labels))
             )
             if h.source_labels:
                 small = pd.DataFrame(
@@ -176,8 +174,7 @@ def build_reproducibility_report(
                         "target_label": h.target_labels,
                         "overlap_count": h.overlap_counts,
                         "overlap_fraction": [
-                            ovr / max(h.total_customers, 1)
-                            for ovr in h.overlap_counts
+                            ovr / max(h.total_customers, 1) for ovr in h.overlap_counts
                         ],
                     }
                 )
@@ -487,7 +484,9 @@ def build_run_manifest_dict(
             "block_n": block_n_decisions,
             "hyperparameter": hyperparameter_decisions,
         },
-        "pending_review_notes": [note.__dict__ if hasattr(note, "__dict__") else note for note in pending_review_notes],
+        "pending_review_notes": [
+            note.__dict__ if hasattr(note, "__dict__") else note for note in pending_review_notes
+        ],
         "scope_boundaries": list(scope_boundaries),
         "library_versions": library_versions or {},
         "platform_info": platform_info or {},

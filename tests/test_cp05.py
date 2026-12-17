@@ -387,14 +387,10 @@ class TestStability:
         forbidden_funcs = [
             name
             for name in dir(stab_module)
-            if any(
-                token in name.lower()
-                for token in ("ari", "ami", "nmi", "hungarian")
-            )
+            if any(token in name.lower() for token in ("ari", "ami", "nmi", "hungarian"))
         ]
         assert not forbidden_funcs, (
-            f"Forbidden ARI/AMI/NMI/Hungarian function names exported: "
-            f"{forbidden_funcs}"
+            f"Forbidden ARI/AMI/NMI/Hungarian function names exported: " f"{forbidden_funcs}"
         )
 
         # Layer 2: AST scan of the source for any function definition
@@ -405,14 +401,10 @@ class TestStability:
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 func_name_lc = node.name.lower()
-                if any(
-                    token in func_name_lc
-                    for token in ("ari", "ami", "nmi", "hungarian")
-                ):
+                if any(token in func_name_lc for token in ("ari", "ami", "nmi", "hungarian")):
                     forbidden_defs.append(node.name)
         assert not forbidden_defs, (
-            f"Forbidden ARI/AMI/NMI/Hungarian function definitions: "
-            f"{forbidden_defs}"
+            f"Forbidden ARI/AMI/NMI/Hungarian function definitions: " f"{forbidden_defs}"
         )
 
     def test_segment_level_stability_note_present(self, exp01_units):
@@ -631,15 +623,11 @@ class TestCp04Consistency:
                 cp04_dir=CP04_DIR,
             )
             cluster_ids_size = {int(c) for c in bundle.size_df["cluster_id"].tolist()}
-            cluster_ids_interp = {
-                r.cluster_id for r in evaluate_interpretability(bundle)
-            }
-            cluster_ids_size_res = {
-                r.cluster_id for r in evaluate_size(bundle)
-            }
-            assert -1 in cluster_ids_size, (
-                f"DBSCAN unit {dbscan_unit.unit_id} must include noise bucket -1"
-            )
+            cluster_ids_interp = {r.cluster_id for r in evaluate_interpretability(bundle)}
+            cluster_ids_size_res = {r.cluster_id for r in evaluate_size(bundle)}
+            assert (
+                -1 in cluster_ids_size
+            ), f"DBSCAN unit {dbscan_unit.unit_id} must include noise bucket -1"
             assert -1 in cluster_ids_interp
             assert -1 in cluster_ids_size_res
 

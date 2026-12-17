@@ -91,6 +91,7 @@ Những lựa chọn khác đã được cân nhắc, và vì sao bị loại?
 | `0006-dev05-prototype-noise-policy.md` | (untracked, xem status trong file) | DEV-05 noise policy cho prototype scope |
 | `0008-dev07-version-pattern.md` | (untracked, xem status trong file) | DEV-07 canonical version pattern |
 | `0009-prototype-storage-layout.md` | (untracked, xem status trong file) | Prototype storage layout |
+| `0010-web-tier-isolation-and-rbac.md` | Proposed | Web tier isolation (`api` extra), metadata DB, JWT RBAC |
 
 Lưu ý: 4 ADR `0005 / 0006 / 0008 / 0009` hiện là **untracked file** (chưa
 được commit). Xem `docs/README.md` §3.1 và §5.1 để biết phạm vi xử lý.

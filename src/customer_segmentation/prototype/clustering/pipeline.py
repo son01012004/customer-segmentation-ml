@@ -1351,6 +1351,7 @@ def run_clustering_pipeline(
             experiment_result=result,
             clustering_id=clustering_id,
             preprocessed_id=preprocessed_id,
+            dataset_id=dataset_id,
             ml_dataset_sha256=ml_dataset_sha256,
             config_sha256=config_sha256,
             experiment_log_path=f"experiment_log_{exp_id}.json",

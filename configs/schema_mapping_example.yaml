@@ -1,0 +1,25 @@
+# ---------------------------------------------------------------------------
+# Schema mapping example
+# ---------------------------------------------------------------------------
+# Normalises an external e-commerce transaction dataset onto the canonical
+# raw schema used by the pipeline. Pass it with:
+#
+#   python scripts/run_fe02_cleaning.py \
+#       --primary-dir data/raw/external/olist \
+#       --schema-mapping configs/schema_mapping_example.yaml
+#
+# Keys are canonical field names (or common roles such as customer_id,
+# transaction_id, timestamp, quantity, unit_price, category). Values are the
+# exact column names in the source file. Omit a field to let the mapper
+# auto-detect it from DEFAULT_ALIASES; set it to null to force-disable.
+# ---------------------------------------------------------------------------
+
+column_mapping:
+  customer_id: CustomerID
+  transaction_id: InvoiceNo
+  timestamp: InvoiceDate
+  quantity: Quantity
+  unit_price: UnitPrice
+  category: Description
+  product_id: StockCode
+  country: Country

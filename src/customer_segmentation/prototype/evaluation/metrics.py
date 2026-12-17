@@ -139,17 +139,12 @@ def compute_internal_metrics(
     if algorithm_family not in ALGORITHM_FAMILIES:
         # Unknown family is a fail-closed case; all 3 entries MISSING.
         return EvaluationMetricsResult(
-            entries={
-                name: _make_unknown_family_entry(name)
-                for name in METRIC_NAMES
-            }
+            entries={name: _make_unknown_family_entry(name) for name in METRIC_NAMES}
         )
     if noise_policy not in NOISE_POLICIES:
         return EvaluationMetricsResult(
             entries={
-                name: make_missing_entry(
-                    name, MetricReason.MANIFEST_MISSING.value
-                )
+                name: make_missing_entry(name, MetricReason.MANIFEST_MISSING.value)
                 for name in METRIC_NAMES
             }
         )
@@ -164,9 +159,7 @@ def compute_internal_metrics(
             # Unknown metric name in user input.
             return EvaluationMetricsResult(
                 entries={
-                    name: make_computation_error_entry(
-                        name, MetricReason.SKLEARN_EXCEPTION.value
-                    )
+                    name: make_computation_error_entry(name, MetricReason.SKLEARN_EXCEPTION.value)
                     for name in METRIC_NAMES
                 }
             )
@@ -179,9 +172,7 @@ def compute_internal_metrics(
     if X.shape[0] != labels.shape[0]:
         return EvaluationMetricsResult(
             entries={
-                name: make_computation_error_entry(
-                    name, MetricReason.ALIGNMENT_ERROR.value
-                )
+                name: make_computation_error_entry(name, MetricReason.ALIGNMENT_ERROR.value)
                 for name in METRIC_NAMES
             }
         )
@@ -190,9 +181,7 @@ def compute_internal_metrics(
     if not np.isfinite(X).all():
         return EvaluationMetricsResult(
             entries={
-                name: make_computation_error_entry(
-                    name, MetricReason.NAN_OR_INF_INPUT.value
-                )
+                name: make_computation_error_entry(name, MetricReason.NAN_OR_INF_INPUT.value)
                 for name in METRIC_NAMES
             }
         )
@@ -214,10 +203,7 @@ def compute_internal_metrics(
 
     # --- Apply noise filter (per ADR-0006 + plan §5.4) ---
     filter_applied = False
-    if (
-        algorithm_family == DENSITY_BASED_FAMILY
-        and noise_policy == "exclude"
-    ):
+    if algorithm_family == DENSITY_BASED_FAMILY and noise_policy == "exclude":
         mask = labels != noise_label
         n_noise = int((~mask).sum())
         if n_noise > 0:
@@ -234,18 +220,14 @@ def compute_internal_metrics(
     if n_samples_used == 0:
         return EvaluationMetricsResult(
             entries={
-                name: make_not_applicable_entry(
-                    name, MetricReason.ALL_NOISE.value
-                )
+                name: make_not_applicable_entry(name, MetricReason.ALL_NOISE.value)
                 for name in METRIC_NAMES
             }
         )
     if n_clusters < 2:
         return EvaluationMetricsResult(
             entries={
-                name: make_not_applicable_entry(
-                    name, MetricReason.SINGLE_CLUSTER.value
-                )
+                name: make_not_applicable_entry(name, MetricReason.SINGLE_CLUSTER.value)
                 for name in METRIC_NAMES
             }
         )
@@ -304,20 +286,14 @@ def compute_internal_metrics(
 
 
 def _make_unknown_family_entry(name: str) -> EvaluationMetricEntry:
-    return make_missing_entry(
-        name, MetricReason.ALGORITHM_FAMILY_NOT_SUPPORTED.value
-    )
+    return make_missing_entry(name, MetricReason.ALGORITHM_FAMILY_NOT_SUPPORTED.value)
 
 
-def _make_computation_error_entry_all(
-    name: str, reason: str
-) -> EvaluationMetricEntry:
+def _make_computation_error_entry_all(name: str, reason: str) -> EvaluationMetricEntry:
     return make_computation_error_entry(name, reason)
 
 
-def _make_not_applicable_entry_all(
-    name: str, reason: str
-) -> EvaluationMetricEntry:
+def _make_not_applicable_entry_all(name: str, reason: str) -> EvaluationMetricEntry:
     return make_not_applicable_entry(name, reason)
 
 
@@ -354,9 +330,7 @@ def _compute_one_metric(
             "valid values are 2 to",
         )
         if any(p in msg for p in not_applicable_patterns):
-            return make_not_applicable_entry(
-                name, MetricReason.INSUFFICIENT_CLUSTERS.value
-            )
+            return make_not_applicable_entry(name, MetricReason.INSUFFICIENT_CLUSTERS.value)
         return make_computation_error_entry(
             name,
             MetricReason.SKLEARN_EXCEPTION.value,
@@ -381,10 +355,6 @@ def _compute_one_metric(
 
     # Valid value.
     reason = (
-        MetricReason.DBSCAN_NOISE_EXCLUDED.value
-        if filter_applied
-        else MetricReason.COMPUTED.value
+        MetricReason.DBSCAN_NOISE_EXCLUDED.value if filter_applied else MetricReason.COMPUTED.value
     )
-    return make_valid_entry(
-        name, value, reason=reason, computation_time_seconds=elapsed
-    )
+    return make_valid_entry(name, value, reason=reason, computation_time_seconds=elapsed)

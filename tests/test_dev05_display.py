@@ -16,12 +16,10 @@ from customer_segmentation.prototype.evaluation.manifest import (
     EvaluationManifest,
     EvaluationMetricsResult,
     EvaluationValidationReport,
-    ResearchSafetyBlock,
     make_computation_error_entry,
     make_not_applicable_entry,
     make_valid_entry,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -44,9 +42,7 @@ def mixed_metrics() -> EvaluationMetricsResult:
     return EvaluationMetricsResult(
         entries={
             "silhouette": make_valid_entry("silhouette", 0.5),
-            "davies_bouldin": make_not_applicable_entry(
-                "davies_bouldin", "ALL_NOISE"
-            ),
+            "davies_bouldin": make_not_applicable_entry("davies_bouldin", "ALL_NOISE"),
             "calinski_harabasz": make_computation_error_entry(
                 "calinski_harabasz", "SKLEARN_EXCEPTION"
             ),
@@ -60,43 +56,31 @@ def mixed_metrics() -> EvaluationMetricsResult:
 
 
 class TestFormatMetricsTable:
-    def test_table_contains_three_metric_names(
-        self, three_valid_metrics
-    ) -> None:
+    def test_table_contains_three_metric_names(self, three_valid_metrics) -> None:
         text = format_metrics_table(three_valid_metrics)
         for name in ("silhouette", "davies_bouldin", "calinski_harabasz"):
             assert name in text
 
-    def test_table_shows_valid_status(
-        self, three_valid_metrics
-    ) -> None:
+    def test_table_shows_valid_status(self, three_valid_metrics) -> None:
         text = format_metrics_table(three_valid_metrics)
         assert "VALID_VALUE" in text
 
-    def test_mixed_table_uses_placeholder(
-        self, mixed_metrics
-    ) -> None:
+    def test_mixed_table_uses_placeholder(self, mixed_metrics) -> None:
         text = format_metrics_table(mixed_metrics)
         assert "--" in text
         assert "NOT_APPLICABLE" in text
         assert "COMPUTATION_ERROR" in text
 
     def test_custom_placeholder(self, mixed_metrics) -> None:
-        text = format_metrics_table(
-            mixed_metrics, missing_value_placeholder="n/a"
-        )
+        text = format_metrics_table(mixed_metrics, missing_value_placeholder="n/a")
         # The custom placeholder appears in the value column.
         assert "n/a" in text
 
-    def test_table_has_72_char_separator(
-        self, three_valid_metrics
-    ) -> None:
+    def test_table_has_72_char_separator(self, three_valid_metrics) -> None:
         text = format_metrics_table(three_valid_metrics)
         assert "-" * 72 in text
 
-    def test_output_no_banned_substrings_default_disclaimer(
-        self, three_valid_metrics
-    ) -> None:
+    def test_output_no_banned_substrings_default_disclaimer(self, three_valid_metrics) -> None:
         """format_metrics_table alone must not emit banned words."""
         text = format_metrics_table(three_valid_metrics)
         found = check_no_banned_substrings(text)
@@ -147,8 +131,11 @@ class TestFormatManifestPath:
             noise_ratio=None,
             config_sha256="e" * 64,
             environment=EnvironmentBlock(
-                python="3.14.4", platform="Linux", release="7.0.0",
-                machine="x86_64", key_libraries={}
+                python="3.14.4",
+                platform="Linux",
+                release="7.0.0",
+                machine="x86_64",
+                key_libraries={},
             ),
             log_file="ev_xx.log",
             validation_report=EvaluationValidationReport(all_passed=True),

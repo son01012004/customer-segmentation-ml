@@ -56,6 +56,19 @@ def _lib_present_in(text: str, lib_name: str) -> bool:
     return False
 
 
+def _project_dependencies() -> str:
+    """Return only the main ``[project].dependencies`` array text.
+
+    The ``api`` optional extra legitimately ships the web stack; the
+    research core must not depend on it, so the blocklist check is
+    scoped to the main dependency list.
+    """
+    text = (_REPO_ROOT / "pyproject.toml").read_text()
+    project = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+    return match.group(1) if match else project
+
+
 def _iter_prototype_clustering_files() -> list[Path]:
     pkg_dir = _REPO_ROOT / "src" / "customer_segmentation" / "prototype" / "clustering"
     return sorted(pkg_dir.rglob("*.py"))
@@ -68,7 +81,7 @@ def _iter_prototype_clustering_files() -> list[Path]:
 
 def test_dev04_does_not_introduce_new_dependencies() -> None:
     """Inspect pyproject.toml + requirements.txt + dev04 config for new libs."""
-    pyproject = (_REPO_ROOT / "pyproject.toml").read_text()
+    pyproject = _project_dependencies()
     req_path = _REPO_ROOT / "requirements.txt"
     req = req_path.read_text() if req_path.exists() else ""
     cfg = (_REPO_ROOT / "configs" / "dev04_clustering.yaml").read_text()
@@ -127,7 +140,7 @@ def test_pyproject_dependencies_unchanged_relative_to_baseline() -> None:
     The check is purely textual: parse the ``[project.dependencies]``
     block and verify it does not mention any forbidden backend lib.
     """
-    pyproject = (_REPO_ROOT / "pyproject.toml").read_text()
+    pyproject = _project_dependencies()
     for lib in FORBIDDEN_LIBS:
         assert not _lib_present_in(pyproject, lib), (
             f"pyproject.toml [project.dependencies] must not list " f"forbidden lib {lib!r}"

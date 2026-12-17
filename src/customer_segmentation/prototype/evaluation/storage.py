@@ -284,9 +284,7 @@ def compute_metric_set_hash(metric_set) -> str:
     metric_set : iterable of str
         Any iterable of metric-name strings (subset of :data:`METRIC_NAMES`).
     """
-    if isinstance(metric_set, (set, frozenset)):
-        names = sorted(metric_set)
-    elif isinstance(metric_set, (list, tuple)):
+    if isinstance(metric_set, (set, frozenset, list, tuple)):
         names = sorted(metric_set)
     else:
         raise Dev05StoragePathError(
@@ -540,12 +538,41 @@ def prototype_evaluation_metrics_path(
 # ---------------------------------------------------------------------------
 
 
+def _canonical_fields_from_manifest(
+    manifest_data: dict[str, Any],
+) -> dict[str, Any]:
+    """Return canonical fields, reading legacy manifests in a compatible way.
+
+    Manifests written by earlier DEV-05 builds did not persist the two
+    derived canonical keys ``noise_policy`` and ``metric_set_hash``;
+    they stored ``noise_policy_used`` and the list ``metric_set``
+    instead. This helper normalises both layouts to the canonical
+    names WITHOUT changing the derived ``evaluation_id`` (the id is a
+    function of the same underlying values either way).
+
+    Pure: never mutates ``manifest_data``.
+    """
+    data = dict(manifest_data)
+    if "noise_policy" not in data and "noise_policy_used" in data:
+        data["noise_policy"] = data["noise_policy_used"]
+    if "metric_set_hash" not in data and "metric_set" in data:
+        metric_set = data["metric_set"]
+        if isinstance(metric_set, str):
+            # Tolerate a pre-hashed value stored as a string.
+            data["metric_set_hash"] = metric_set
+        else:
+            data["metric_set_hash"] = compute_metric_set_hash(metric_set)
+    return data
+
+
 def _extract_canonical_fields(
     manifest_data: dict[str, Any],
 ) -> dict[str, Any]:
     """Extract the 8 canonical fields from a stored evaluation manifest.
 
-    Pure subset selection — no renaming, no transformation. Raises
+    Legacy manifests (``noise_policy_used`` / ``metric_set`` instead of
+    ``noise_policy`` / ``metric_set_hash``) are normalised first via
+    :func:`_canonical_fields_from_manifest`. Raises
     :class:`Dev05ManifestCorrupt` if any required key is missing or
     has the wrong type.
 
@@ -555,6 +582,7 @@ def _extract_canonical_fields(
         If manifest is missing a canonical key, has wrong type, or
         ``noise_policy`` / ``schema_version`` is not canonical.
     """
+    manifest_data = _canonical_fields_from_manifest(manifest_data)
     out: dict[str, Any] = {}
     for key in CANONICAL_PAYLOAD_KEYS:
         if key not in manifest_data:

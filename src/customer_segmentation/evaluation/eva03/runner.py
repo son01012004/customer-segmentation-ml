@@ -39,7 +39,6 @@ from customer_segmentation.evaluation.eva03.hyperparameter_stability import (
 )
 from customer_segmentation.evaluation.eva03.load import (
     load_eva03_config,
-    load_exp01_cluster_labels,
     load_exp03_selected_configurations,
     load_exp05_labels_artifact,
     load_exp05_per_block_record_aggregates,
@@ -124,13 +123,9 @@ class Eva03Runner:
         exp05 = cfg["eva03"]
 
         # ---- 1. Load inputs (read-only) ----
-        labels_path = (
-            Path(self.config.exp05_reports_dir) / "exp05_cluster_labels.parquet"
-        )
+        labels_path = Path(self.config.exp05_reports_dir) / "exp05_cluster_labels.parquet"
         labels_df = load_exp05_labels_artifact(labels_path)
-        aggregates = load_exp05_per_block_record_aggregates(
-            self.config.exp05_reports_dir
-        )
+        load_exp05_per_block_record_aggregates(self.config.exp05_reports_dir)
 
         # SHA of the labels artifact for traceability (informational).
         import hashlib
@@ -140,9 +135,7 @@ class Eva03Runner:
         labels_artifact_sha = h.hexdigest()
 
         # ---- 2. Block R — reproducibility ----
-        block_r_result = analyze_block_r(
-            labels_df, include_hungarian=self.config.include_hungarian
-        )
+        block_r_result = analyze_block_r(labels_df, include_hungarian=self.config.include_hungarian)
         block_r_summary = block_r_result["summary"]
         block_r_per_pair_df = pd.DataFrame(
             [
@@ -174,9 +167,7 @@ class Eva03Runner:
         # Block N summary by (algorithm, sigma).
         bn_grouped_rows: list[dict[str, object]] = []
         if not block_n_per_pair.empty:
-            for (algo, sigma_a), grp in block_n_per_pair.groupby(
-                ["algorithm", "sigma_a"]
-            ):
+            for (algo, sigma_a), grp in block_n_per_pair.groupby(["algorithm", "sigma_a"]):
                 for _metric in ("ari", "ami", "nmi"):
                     pass
                 ari_vals = grp["ari"].tolist()
@@ -207,39 +198,23 @@ class Eva03Runner:
         exp03_selected = load_exp03_selected_configurations(
             Path("reports/exp03/exp03_selected_configurations.csv")
         )
-        hp_result = analyze_hyperparameter_stability(
-            exp01_summary, exp03_selected
-        )
+        hp_result = analyze_hyperparameter_stability(exp01_summary, exp03_selected)
 
         # ---- 6. Cluster size variation ----
-        cluster_size_variation = analyze_cluster_size_variation(
-            self.config.exp05_reports_dir
-        )
+        cluster_size_variation = analyze_cluster_size_variation(self.config.exp05_reports_dir)
 
         # ---- 7. Hungarian alignment summary (descriptive) ----
-        hungarian_df = compute_hungarian_summary(
-            labels_df, pair_selector="first_two"
-        )
+        hungarian_df = compute_hungarian_summary(labels_df, pair_selector="first_two")
 
         # ---- 8. Persist CSVs ----
         table_paths: list[Path] = []
-        table_paths.append(
-            self._write_csv(block_r_summary, "eva03_block_r_summary.csv")
-        )
+        table_paths.append(self._write_csv(block_r_summary, "eva03_block_r_summary.csv"))
         if not block_r_per_pair_df.empty:
-            table_paths.append(
-                self._write_csv(
-                    block_r_per_pair_df, "eva03_block_r_pairwise.csv"
-                )
-            )
+            table_paths.append(self._write_csv(block_r_per_pair_df, "eva03_block_r_pairwise.csv"))
         if not block_s_summary.empty:
-            table_paths.append(
-                self._write_csv(block_s_summary, "eva03_block_s_summary.csv")
-            )
+            table_paths.append(self._write_csv(block_s_summary, "eva03_block_s_summary.csv"))
         if not block_s_per_pair.empty:
-            table_paths.append(
-                self._write_csv(block_s_per_pair, "eva03_block_s_pairwise.csv")
-            )
+            table_paths.append(self._write_csv(block_s_per_pair, "eva03_block_s_pairwise.csv"))
         if not block_s_result["cluster_size_variation"].empty:
             table_paths.append(
                 self._write_csv(
@@ -248,22 +223,12 @@ class Eva03Runner:
                 )
             )
         if not block_n_sigma_summary.empty:
-            table_paths.append(
-                self._write_csv(
-                    block_n_sigma_summary, "eva03_block_n_summary.csv"
-                )
-            )
+            table_paths.append(self._write_csv(block_n_sigma_summary, "eva03_block_n_summary.csv"))
         if not block_n_per_pair.empty:
-            table_paths.append(
-                self._write_csv(
-                    block_n_per_pair, "eva03_block_n_pairwise.csv"
-                )
-            )
+            table_paths.append(self._write_csv(block_n_per_pair, "eva03_block_n_pairwise.csv"))
         if not block_n_baseline.empty:
             table_paths.append(
-                self._write_csv(
-                    block_n_baseline, "eva03_block_n_sigma0_baseline.csv"
-                )
+                self._write_csv(block_n_baseline, "eva03_block_n_sigma0_baseline.csv")
             )
         if not block_n_result["cluster_size_variation"].empty:
             table_paths.append(
@@ -281,23 +246,15 @@ class Eva03Runner:
             )
         if not cluster_size_variation.empty:
             table_paths.append(
-                self._write_csv(
-                    cluster_size_variation, "eva03_cluster_size_variation.csv"
-                )
+                self._write_csv(cluster_size_variation, "eva03_cluster_size_variation.csv")
             )
         if not hungarian_df.empty:
-            table_paths.append(
-                self._write_csv(
-                    hungarian_df, "eva03_hungarian_alignments.csv"
-                )
-            )
+            table_paths.append(self._write_csv(hungarian_df, "eva03_hungarian_alignments.csv"))
 
         # ---- 9. Markdown reports ----
         from customer_segmentation.evaluation.eva03.types import HungarianAssignment
 
-        hungarians_block_r: list[HungarianAssignment] = list(
-            block_r_result["hungarian"]
-        )
+        hungarians_block_r: list[HungarianAssignment] = list(block_r_result["hungarian"])
 
         reproducibility_md = build_reproducibility_report(
             block_r_summary=block_r_summary,
@@ -317,9 +274,7 @@ class Eva03Runner:
             cluster_size_variation=block_s_result["cluster_size_variation"],
             generated_at=generated_at,
         )
-        stability_path = (
-            self.config.output_dir / exp05["output"]["reports"]["stability"]
-        )
+        stability_path = self.config.output_dir / exp05["output"]["reports"]["stability"]
         stability_path.write_text(stability_md, encoding="utf-8")
 
         comparison_md = build_comparison_report(
@@ -333,9 +288,7 @@ class Eva03Runner:
             pending_review_notes=exp05["pending_review_notes"],
             limitations=hp_result["limitations"],
         )
-        comparison_path = (
-            self.config.output_dir / exp05["output"]["reports"]["comparison"]
-        )
+        comparison_path = self.config.output_dir / exp05["output"]["reports"]["comparison"]
         comparison_path.write_text(comparison_md, encoding="utf-8")
 
         # ---- 10. Run manifest ----

@@ -42,8 +42,8 @@ from customer_segmentation.prototype.evaluation.compare import (
     compare_evaluations,
 )
 from customer_segmentation.prototype.evaluation.display import (
-    format_metrics_table,
     format_manifest_path,
+    format_metrics_table,
 )
 from customer_segmentation.prototype.evaluation.pipeline import (
     run_evaluation_pipeline,
@@ -127,13 +127,18 @@ def _parse_metric_set(metrics_arg: str | None) -> list[str] | None:
 
 
 def _resolve_compare_paths(
-    items: list[str], *, dataset_id: str, preprocessed_id: str, clustering_id: str,
+    items: list[str],
+    *,
+    dataset_id: str,
+    preprocessed_id: str,
+    clustering_id: str,
 ) -> list[Path]:
     """Resolve evaluation ids to manifest paths under the storage root."""
     from customer_segmentation.prototype.evaluation.storage import (
         prototype_evaluation_base_dir,
         resolve_storage_root,
     )
+
     storage_root = resolve_storage_root()
     base_dir = prototype_evaluation_base_dir(
         storage_root, dataset_id, preprocessed_id, clustering_id
@@ -217,8 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     # Display.
     print(f"Clustering : {result.manifest.clustering_id}")
     print(
-        f"Algorithm  : {result.manifest.algorithm} "
-        f"(family={result.manifest.algorithm_family})"
+        f"Algorithm  : {result.manifest.algorithm} " f"(family={result.manifest.algorithm_family})"
     )
     print(
         f"Samples    : {result.manifest.n_samples_input}  "
@@ -226,8 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     if result.manifest.algorithm_family == "density_based":
         print(
-            f"Noise      : {result.manifest.noise_count}  "
-            f"(ratio={result.manifest.noise_ratio})"
+            f"Noise      : {result.manifest.noise_count}  " f"(ratio={result.manifest.noise_ratio})"
         )
     print(f"Metrics    : {result.manifest.metric_set}")
     print()

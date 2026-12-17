@@ -212,8 +212,7 @@ class Dev05LoggingConfig:
     def __post_init__(self) -> None:
         if self.level not in VALID_LOG_LEVELS:
             raise Dev05ConfigError(
-                f"logging.level must be one of {sorted(VALID_LOG_LEVELS)}; "
-                f"got {self.level!r}."
+                f"logging.level must be one of {sorted(VALID_LOG_LEVELS)}; " f"got {self.level!r}."
             )
 
 
@@ -299,9 +298,7 @@ class Dev05CompareConfig:
 
     emit_singleton_group: bool = True  # OQ-EVAL-04 (B)
     show_provenance_per_row: bool = True
-    disclaimer_text: str = (
-        "no ranking, recommendation, or winner annotation is emitted"
-    )
+    disclaimer_text: str = "no ranking, recommendation, or winner annotation is emitted"
 
 
 # ---------------------------------------------------------------------------
@@ -318,9 +315,7 @@ class Dev05Config:
     display: Dev05DisplayConfig = field(default_factory=Dev05DisplayConfig)
     logging: Dev05LoggingConfig = field(default_factory=Dev05LoggingConfig)
     storage: Dev05StorageConfig = field(default_factory=Dev05StorageConfig)
-    research_safety: Dev05ResearchSafetyConfig = field(
-        default_factory=Dev05ResearchSafetyConfig
-    )
+    research_safety: Dev05ResearchSafetyConfig = field(default_factory=Dev05ResearchSafetyConfig)
     validation: Dev05ValidationConfig = field(default_factory=Dev05ValidationConfig)
     compare: Dev05CompareConfig = field(default_factory=Dev05CompareConfig)
 
@@ -340,8 +335,7 @@ def _read_yaml(path: Path) -> dict[str, Any]:
         raise Dev05ConfigError(f"Failed to parse YAML at {path}: {exc}") from exc
     if not isinstance(data, dict):
         raise Dev05ConfigError(
-            f"DEV-05 config file {path} must be a YAML mapping; "
-            f"got {type(data).__name__}."
+            f"DEV-05 config file {path} must be a YAML mapping; " f"got {type(data).__name__}."
         )
     return data
 
@@ -385,9 +379,7 @@ def _parse_metrics(raw: dict[str, Any] | None) -> Dev05MetricsConfig:
         raise Dev05ConfigError(f"Expected 'metrics' to be a mapping; got {type(raw).__name__}.")
     enabled_raw = raw.get("enabled", list(DEFAULT_METRIC_SET))
     if not isinstance(enabled_raw, list):
-        raise Dev05ConfigError(
-            f"metrics.enabled must be a list; got {type(enabled_raw).__name__}."
-        )
+        raise Dev05ConfigError(f"metrics.enabled must be a list; got {type(enabled_raw).__name__}.")
     return Dev05MetricsConfig(enabled=tuple(enabled_raw))
 
 
@@ -405,9 +397,7 @@ def _parse_display(raw: dict[str, Any] | None) -> Dev05DisplayConfig:
     if raw is None:
         return Dev05DisplayConfig()
     if not isinstance(raw, dict):
-        raise Dev05ConfigError(
-            f"Expected 'display' to be a mapping; got {type(raw).__name__}."
-        )
+        raise Dev05ConfigError(f"Expected 'display' to be a mapping; got {type(raw).__name__}.")
     return Dev05DisplayConfig(
         missing_value_placeholder=_optional_str(raw, "missing_value_placeholder", "--"),
         csv_missing_value=_optional_str(raw, "csv_missing_value", ""),
@@ -418,9 +408,7 @@ def _parse_logging(raw: dict[str, Any] | None) -> Dev05LoggingConfig:
     if raw is None:
         return Dev05LoggingConfig()
     if not isinstance(raw, dict):
-        raise Dev05ConfigError(
-            f"Expected 'logging' to be a mapping; got {type(raw).__name__}."
-        )
+        raise Dev05ConfigError(f"Expected 'logging' to be a mapping; got {type(raw).__name__}.")
     return Dev05LoggingConfig(
         level=_optional_str(raw, "level", "INFO"),
         format=_optional_str(
@@ -437,9 +425,7 @@ def _parse_storage(raw: dict[str, Any] | None) -> Dev05StorageConfig:
     if raw is None:
         return Dev05StorageConfig()
     if not isinstance(raw, dict):
-        raise Dev05ConfigError(
-            f"Expected 'storage' to be a mapping; got {type(raw).__name__}."
-        )
+        raise Dev05ConfigError(f"Expected 'storage' to be a mapping; got {type(raw).__name__}.")
     return Dev05StorageConfig(
         output_dir_relative=_optional_str(raw, "output_dir_relative", "evaluation"),
         emit_metrics_csv=_optional_bool(raw, "emit_metrics_csv", True),
@@ -477,9 +463,7 @@ def _parse_validation(raw: dict[str, Any] | None) -> Dev05ValidationConfig:
     if raw is None:
         return Dev05ValidationConfig()
     if not isinstance(raw, dict):
-        raise Dev05ConfigError(
-            f"Expected 'validation' to be a mapping; got {type(raw).__name__}."
-        )
+        raise Dev05ConfigError(f"Expected 'validation' to be a mapping; got {type(raw).__name__}.")
     return Dev05ValidationConfig(
         min_samples=_optional_int(raw, "min_samples", 2),
         min_features=_optional_int(raw, "min_features", 1),
@@ -496,9 +480,7 @@ def _parse_compare(raw: dict[str, Any] | None) -> Dev05CompareConfig:
     if raw is None:
         return Dev05CompareConfig()
     if not isinstance(raw, dict):
-        raise Dev05ConfigError(
-            f"Expected 'compare' to be a mapping; got {type(raw).__name__}."
-        )
+        raise Dev05ConfigError(f"Expected 'compare' to be a mapping; got {type(raw).__name__}.")
     return Dev05CompareConfig(
         emit_singleton_group=_optional_bool(raw, "emit_singleton_group", True),
         show_provenance_per_row=_optional_bool(raw, "show_provenance_per_row", True),

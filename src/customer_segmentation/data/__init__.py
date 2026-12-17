@@ -31,6 +31,12 @@ from customer_segmentation.data.loader import (
     list_sheet_names,
     load_raw_transactions,
 )
+from customer_segmentation.data.schema_mapper import (
+    ColumnMappingError,
+    MappingReport,
+    SchemaMapper,
+    load_mapping_config,
+)
 from customer_segmentation.data.validator import (
     ValidationResult,
     assert_columns_exist,
@@ -43,6 +49,11 @@ __all__ = [
     "load_raw_transactions",
     "list_sheet_names",
     "list_raw_files",
+    # schema mapper
+    "SchemaMapper",
+    "MappingReport",
+    "ColumnMappingError",
+    "load_mapping_config",
     # validator
     "ValidationResult",
     "assert_columns_exist",

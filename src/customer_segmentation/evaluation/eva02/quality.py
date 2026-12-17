@@ -27,9 +27,8 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
-import numpy as np
 import pandas as pd
 
 from customer_segmentation.evaluation.eva02.metrics import (
@@ -94,17 +93,13 @@ def dataset_quality_overview(df: pd.DataFrame) -> dict[str, object]:
         if not isinstance(algo, str) or not algo:
             continue
         sub_full = filter_metric_rows(sub, require=primary)
-        algo_coverage[algo] = (
-            (len(sub_full) / len(sub)) if len(sub) else math.nan
-        )
+        algo_coverage[algo] = (len(sub_full) / len(sub)) if len(sub) else math.nan
 
     # DBSCAN noise total.
     if "noise_count" in df.columns:
         dbscan = df.loc[df["algorithm"] == "dbscan"]
         if not dbscan.empty and "noise_count" in dbscan.columns:
-            total_noise = int(
-                pd.to_numeric(dbscan["noise_count"], errors="coerce").fillna(0).sum()
-            )
+            total_noise = int(pd.to_numeric(dbscan["noise_count"], errors="coerce").fillna(0).sum())
         else:
             total_noise = 0
     else:
@@ -139,9 +134,7 @@ def quality_by_algorithm(
         row: dict[str, object] = {
             "algorithm": algo,
             "n_rows": int(len(sub)),
-            "n_rows_with_metrics": int(
-                len(filter_metric_rows(sub, require=list(METRIC_COLUMNS)))
-            ),
+            "n_rows_with_metrics": int(len(filter_metric_rows(sub, require=list(METRIC_COLUMNS)))),
             "k_min": (
                 int(sub["n_clusters"].dropna().astype(int).min())
                 if sub["n_clusters"].notna().any()
@@ -261,9 +254,7 @@ def quality_by_preprocessing(
             "scaling": scaling,
             "imputation": imputation,
             "n_rows": int(len(sub)),
-            "n_rows_with_metrics": int(
-                len(filter_metric_rows(sub, require=list(METRIC_COLUMNS)))
-            ),
+            "n_rows_with_metrics": int(len(filter_metric_rows(sub, require=list(METRIC_COLUMNS)))),
         }
         for m in metrics:
             stats = summarise_metric(extract_metric_vector(sub, m))
@@ -274,9 +265,7 @@ def quality_by_preprocessing(
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-    return out.sort_values(
-        ["transformation", "scaling", "imputation"]
-    ).reset_index(drop=True)
+    return out.sort_values(["transformation", "scaling", "imputation"]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
@@ -363,10 +352,13 @@ def add_ranking_boundary_columns(df: pd.DataFrame) -> pd.DataFrame:
     work = df.copy()
 
     if "source_block" in work.columns:
-        block = work["source_block"].astype(str).where(
-            work["source_block"].notna()
-            & (work["source_block"].astype(str) != "nan"),
-            other="",
+        block = (
+            work["source_block"]
+            .astype(str)
+            .where(
+                work["source_block"].notna() & (work["source_block"].astype(str) != "nan"),
+                other="",
+            )
         )
     else:
         block = pd.Series([""] * len(work), index=work.index)
@@ -482,10 +474,7 @@ def cross_metric_conflicts(
 
     work = add_ranking_boundary_columns(work)
 
-    if group_cols is None:
-        cols = list(DEFAULT_CONFLICT_GROUP_COLS)
-    else:
-        cols = list(group_cols)
+    cols = list(DEFAULT_CONFLICT_GROUP_COLS) if group_cols is None else list(group_cols)
 
     # Drop the auxiliary boundary columns if the caller passed their
     # own group_cols.
@@ -493,9 +482,7 @@ def cross_metric_conflicts(
     if not keep_aux:
         work = work.drop(
             columns=[
-                c
-                for c in ("_exp05_block", "_exp03_stage", "_exp04_scenario")
-                if c in work.columns
+                c for c in ("_exp05_block", "_exp03_stage", "_exp04_scenario") if c in work.columns
             ]
         )
 
@@ -505,36 +492,28 @@ def cross_metric_conflicts(
     ranked["_rank_primary"] = ranked.groupby(cols, dropna=False)[primary].transform(
         lambda s: s.rank(
             method="min",
-            ascending=(
-                METRIC_DIRECTIONS.get(primary, HIGHER_IS_BETTER) == LOWER_IS_BETTER
-            ),
+            ascending=(METRIC_DIRECTIONS.get(primary, HIGHER_IS_BETTER) == LOWER_IS_BETTER),
         )
     )
     ranked["_rank_secondary"] = ranked.groupby(cols, dropna=False)[secondary].transform(
         lambda s: s.rank(
             method="min",
-            ascending=(
-                METRIC_DIRECTIONS.get(secondary, HIGHER_IS_BETTER) == LOWER_IS_BETTER
-            ),
+            ascending=(METRIC_DIRECTIONS.get(secondary, HIGHER_IS_BETTER) == LOWER_IS_BETTER),
         )
     )
     ranked["_rank_tertiary"] = ranked.groupby(cols, dropna=False)[tertiary].transform(
         lambda s: s.rank(
             method="min",
-            ascending=(
-                METRIC_DIRECTIONS.get(tertiary, HIGHER_IS_BETTER) == LOWER_IS_BETTER
-            ),
+            ascending=(METRIC_DIRECTIONS.get(tertiary, HIGHER_IS_BETTER) == LOWER_IS_BETTER),
         )
     )
     # Signed-integer subtraction avoids UInt64 underflow when the
     # primary rank is *smaller* than the secondary / tertiary rank.
     ranked["conflict_with_secondary"] = (
-        _signed_abs_diff(ranked["_rank_primary"], ranked["_rank_secondary"])
-        > rank_tolerance
+        _signed_abs_diff(ranked["_rank_primary"], ranked["_rank_secondary"]) > rank_tolerance
     )
     ranked["conflict_with_tertiary"] = (
-        _signed_abs_diff(ranked["_rank_primary"], ranked["_rank_tertiary"])
-        > rank_tolerance
+        _signed_abs_diff(ranked["_rank_primary"], ranked["_rank_tertiary"]) > rank_tolerance
     )
     keep = [
         "source_experiment",
@@ -598,9 +577,7 @@ def dbscan_noise_summary(df: pd.DataFrame) -> pd.DataFrame:
         rows.append(
             {
                 "source_experiment": source_exp,
-                "n_clusters_realized": (
-                    int(n_clus) if pd.notna(n_clus) else MISSING
-                ),
+                "n_clusters_realized": (int(n_clus) if pd.notna(n_clus) else MISSING),
                 "n_rows": int(len(sub)),
                 "noise_count_min": noise_count_stats["min"],
                 "noise_count_max": noise_count_stats["max"],
@@ -615,6 +592,4 @@ def dbscan_noise_summary(df: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-    return out.sort_values(["source_experiment", "n_clusters_realized"]).reset_index(
-        drop=True
-    )
+    return out.sort_values(["source_experiment", "n_clusters_realized"]).reset_index(drop=True)

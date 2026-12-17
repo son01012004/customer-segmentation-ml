@@ -24,7 +24,6 @@ from customer_segmentation.prototype.evaluation.storage import (
     prototype_evaluation_run_dir,
 )
 
-
 # ---------------------------------------------------------------------------
 # Test fixtures
 # ---------------------------------------------------------------------------
@@ -32,9 +31,7 @@ from customer_segmentation.prototype.evaluation.storage import (
 VALID_CLUSTERING_ID = "cl_" + "a" * 24
 VALID_ML_DATASET_SHA = "b" * 64
 VALID_CONFIG_SHA = "c" * 64
-VALID_METRIC_SET = frozenset(
-    {"silhouette", "davies_bouldin", "calinski_harabasz"}
-)
+VALID_METRIC_SET = frozenset({"silhouette", "davies_bouldin", "calinski_harabasz"})
 
 
 def _make_eval_id(
@@ -68,7 +65,7 @@ class TestDeriveEvaluationId:
         eid = _make_eval_id()
         assert eid.startswith(EVALUATION_ID_PREFIX)
         assert len(eid) == len(EVALUATION_ID_PREFIX) + EVALUATION_ID_HEX_LEN
-        assert eid == EVALUATION_ID_PREFIX + eid[len(EVALUATION_ID_PREFIX):]
+        assert eid == EVALUATION_ID_PREFIX + eid[len(EVALUATION_ID_PREFIX) :]
 
     def test_same_inputs_produce_same_id(self) -> None:
         e1 = _make_eval_id()
@@ -90,9 +87,7 @@ class TestDeriveEvaluationId:
         e1 = _make_eval_id(
             metric_set=frozenset({"silhouette", "davies_bouldin", "calinski_harabasz"})
         )
-        e2 = _make_eval_id(
-            metric_set=frozenset({"silhouette", "davies_bouldin"})
-        )
+        e2 = _make_eval_id(metric_set=frozenset({"silhouette", "davies_bouldin"}))
         assert e1 != e2
 
     def test_different_config_sha_different_id(self) -> None:
@@ -101,9 +96,7 @@ class TestDeriveEvaluationId:
         assert e1 != e2
 
     def test_metric_set_order_does_not_matter(self) -> None:
-        e1 = _make_eval_id(
-            metric_set=["silhouette", "davies_bouldin", "calinski_harabasz"]
-        )
+        e1 = _make_eval_id(metric_set=["silhouette", "davies_bouldin", "calinski_harabasz"])
         e2 = _make_eval_id(
             metric_set=frozenset({"calinski_harabasz", "silhouette", "davies_bouldin"})
         )
@@ -276,9 +269,7 @@ class TestPrototypeEvaluationBaseDir:
         assert base.is_relative_to(tmp_path)
 
     def test_path_structure(self, tmp_path: Path) -> None:
-        base = prototype_evaluation_base_dir(
-            tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID
-        )
+        base = prototype_evaluation_base_dir(tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID)
         parts = base.relative_to(tmp_path).parts
         assert parts == (
             "ds_abc",
@@ -291,15 +282,11 @@ class TestPrototypeEvaluationBaseDir:
 
     def test_rejects_empty_dataset_id(self, tmp_path: Path) -> None:
         with pytest.raises(Dev05StoragePathError):
-            prototype_evaluation_base_dir(
-                tmp_path, "", "pp_xyz", VALID_CLUSTERING_ID
-            )
+            prototype_evaluation_base_dir(tmp_path, "", "pp_xyz", VALID_CLUSTERING_ID)
 
     def test_rejects_empty_preprocessed_id(self, tmp_path: Path) -> None:
         with pytest.raises(Dev05StoragePathError):
-            prototype_evaluation_base_dir(
-                tmp_path, "ds_abc", "", VALID_CLUSTERING_ID
-            )
+            prototype_evaluation_base_dir(tmp_path, "ds_abc", "", VALID_CLUSTERING_ID)
 
     def test_rejects_invalid_clustering_id(self, tmp_path: Path) -> None:
         with pytest.raises(Dev05StoragePathError):
@@ -314,16 +301,12 @@ class TestPrototypeEvaluationBaseDir:
 class TestPrototypeEvaluationRunDir:
     def test_inside_storage_root(self, tmp_path: Path) -> None:
         eid = _make_eval_id()
-        run = prototype_evaluation_run_dir(
-            tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID, eid
-        )
+        run = prototype_evaluation_run_dir(tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID, eid)
         assert run.is_relative_to(tmp_path)
 
     def test_path_structure(self, tmp_path: Path) -> None:
         eid = _make_eval_id()
-        run = prototype_evaluation_run_dir(
-            tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID, eid
-        )
+        run = prototype_evaluation_run_dir(tmp_path, "ds_abc", "pp_xyz", VALID_CLUSTERING_ID, eid)
         parts = run.relative_to(tmp_path).parts
         assert parts == (
             "ds_abc",
@@ -453,9 +436,7 @@ class TestFindExistingEvaluation:
                 expected_canonical=expected,
             )
 
-    def test_corrupt_manifest_raises_dev05manifestcorrupt(
-        self, tmp_path: Path
-    ) -> None:
+    def test_corrupt_manifest_raises_dev05manifestcorrupt(self, tmp_path: Path) -> None:
         eid = _make_eval_id()
         run_dir = tmp_path / eid
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -465,9 +446,7 @@ class TestFindExistingEvaluation:
             "evaluation_id": eid,
             "scope": "EVALUATED_PROTOTYPE",
         }
-        (run_dir / "evaluation_manifest.json").write_text(
-            json.dumps(bad), encoding="utf-8"
-        )
+        (run_dir / "evaluation_manifest.json").write_text(json.dumps(bad), encoding="utf-8")
         with pytest.raises(Dev05ManifestCorrupt):
             find_existing_evaluation(
                 base_dir=tmp_path,
@@ -488,9 +467,7 @@ class TestFindExistingEvaluation:
         eid = _make_eval_id()
         run_dir = tmp_path / eid
         run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / "evaluation_manifest.json").write_text(
-            "{not valid json", encoding="utf-8"
-        )
+        (run_dir / "evaluation_manifest.json").write_text("{not valid json", encoding="utf-8")
         with pytest.raises(Dev05ManifestCorrupt):
             find_existing_evaluation(
                 base_dir=tmp_path,
@@ -525,9 +502,7 @@ class TestFindExistingEvaluation:
         }
         run_dir = tmp_path / eid
         run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / "evaluation_manifest.json").write_text(
-            json.dumps(bad), encoding="utf-8"
-        )
+        (run_dir / "evaluation_manifest.json").write_text(json.dumps(bad), encoding="utf-8")
         with pytest.raises(Dev05ManifestCorrupt):
             find_existing_evaluation(
                 base_dir=tmp_path,
@@ -543,3 +518,200 @@ class TestFindExistingEvaluation:
                     "schema_version": EVALUATION_MANIFEST_SCHEMA_VERSION,
                 },
             )
+
+
+# ---------------------------------------------------------------------------
+# Backward compatibility: legacy manifest layout
+# ---------------------------------------------------------------------------
+
+
+class TestLegacyManifestCompatibility:
+    """A manifest written before the canonical keys were persisted
+    (``noise_policy_used`` + list ``metric_set``, no ``noise_policy`` /
+    ``metric_set_hash``) must still resolve as a cached hit.
+    """
+
+    def _canonical(self, msh: str) -> dict:
+        return {
+            "clustering_id": VALID_CLUSTERING_ID,
+            "preprocessed_id": "pp_xyz",
+            "dataset_id": "ds_abc",
+            "ml_dataset_sha256": VALID_ML_DATASET_SHA,
+            "config_sha256": VALID_CONFIG_SHA,
+            "noise_policy": "exclude",
+            "metric_set_hash": msh,
+            "schema_version": EVALUATION_MANIFEST_SCHEMA_VERSION,
+        }
+
+    def _write_legacy_manifest(self, base_dir: Path, eid: str) -> Path:
+        run_dir = base_dir / eid
+        run_dir.mkdir(parents=True, exist_ok=True)
+        legacy = {
+            "schema_version": EVALUATION_MANIFEST_SCHEMA_VERSION,
+            "evaluation_id": eid,
+            "scope": "EVALUATED_PROTOTYPE",
+            "clustering_id": VALID_CLUSTERING_ID,
+            "preprocessed_id": "pp_xyz",
+            "dataset_id": "ds_abc",
+            "ml_dataset_sha256": VALID_ML_DATASET_SHA,
+            "config_sha256": VALID_CONFIG_SHA,
+            # Legacy layout: no 'noise_policy', no 'metric_set_hash'.
+            "noise_policy_used": "exclude",
+            "metric_set": sorted(VALID_METRIC_SET),
+            "metrics": {},
+        }
+        path = run_dir / "evaluation_manifest.json"
+        path.write_text(json.dumps(legacy), encoding="utf-8")
+        return path
+
+    def test_legacy_manifest_is_cached_hit(self, tmp_path: Path) -> None:
+        eid = _make_eval_id()
+        msh = compute_metric_set_hash(VALID_METRIC_SET)
+        manifest_path = self._write_legacy_manifest(tmp_path, eid)
+        found, path = find_existing_evaluation(
+            base_dir=tmp_path,
+            evaluation_id=eid,
+            expected_canonical=self._canonical(msh),
+        )
+        assert found is True
+        assert path == manifest_path
+
+    def test_legacy_manifest_still_detects_collision(self, tmp_path: Path) -> None:
+        eid = _make_eval_id()
+        self._write_legacy_manifest(tmp_path, eid)
+        expected = self._canonical(compute_metric_set_hash(VALID_METRIC_SET))
+        expected["config_sha256"] = "d" * 64
+        with pytest.raises(Dev05CollisionError):
+            find_existing_evaluation(
+                base_dir=tmp_path,
+                evaluation_id=eid,
+                expected_canonical=expected,
+            )
+
+
+class TestNewManifestRoundTrip:
+    """A manifest written by the current writer must round-trip through
+    the idempotency lookup (canonical keys persisted, not re-derived).
+    """
+
+    def test_written_manifest_persists_canonical_keys(self, tmp_path: Path) -> None:
+        from customer_segmentation.prototype.evaluation.manifest import (
+            EvaluationManifest,
+            write_evaluation_manifest,
+        )
+
+        eid = _make_eval_id()
+        msh = compute_metric_set_hash(VALID_METRIC_SET)
+        run_dir = tmp_path / eid
+        run_dir.mkdir(parents=True)
+        manifest = EvaluationManifest(
+            schema_version=EVALUATION_MANIFEST_SCHEMA_VERSION,
+            evaluation_id=eid,
+            scope="EVALUATED_PROTOTYPE",
+            clustering_id=VALID_CLUSTERING_ID,
+            preprocessed_id="pp_xyz",
+            dataset_id="ds_abc",
+            ml_dataset_sha256=VALID_ML_DATASET_SHA,
+            feature_set_sha256="e" * 64,
+            preprocessing_config_sha256="f" * 64,
+            algorithm="kmeans",
+            algorithm_version="1.0",
+            algorithm_family="centroid",
+            n_samples=100,
+            n_features=3,
+            feature_set=["a", "b", "c"],
+            feature_count=3,
+            hyperparameters={"k": 4},
+            seed_policy="fixed",
+            seed=42,
+            noise_policy_used="exclude",
+            metric_set=sorted(VALID_METRIC_SET),
+            metrics=_empty_metrics(),
+            n_samples_input=100,
+            n_samples_used_for_compute=100,
+            n_clusters_realized=4,
+            noise_count=None,
+            noise_ratio=None,
+            environment=_min_environment(),
+            config_sha256=VALID_CONFIG_SHA,
+            created_utc="2026-01-01T00:00:00+00:00",
+            last_seen_utc="2026-01-01T00:00:00+00:00",
+            log_file="run.log",
+            validation_report=_passed_validation(),
+            research_safety=_research_safety(),
+        )
+        manifest_path = run_dir / "evaluation_manifest.json"
+        write_evaluation_manifest(manifest, manifest_path)
+
+        raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert raw["noise_policy"] == "exclude"
+        assert raw["metric_set_hash"] == msh
+
+        found, path = find_existing_evaluation(
+            base_dir=tmp_path,
+            evaluation_id=eid,
+            expected_canonical={
+                "clustering_id": VALID_CLUSTERING_ID,
+                "preprocessed_id": "pp_xyz",
+                "dataset_id": "ds_abc",
+                "ml_dataset_sha256": VALID_ML_DATASET_SHA,
+                "config_sha256": VALID_CONFIG_SHA,
+                "noise_policy": "exclude",
+                "metric_set_hash": msh,
+                "schema_version": EVALUATION_MANIFEST_SCHEMA_VERSION,
+            },
+        )
+        assert found is True
+        assert path == manifest_path
+
+
+def _empty_metrics():
+    from customer_segmentation.prototype.evaluation.manifest import (
+        EvaluationMetricEntry,
+        EvaluationMetricsResult,
+    )
+
+    entries = {
+        name: EvaluationMetricEntry(
+            metric_name=name,
+            value=0.5,
+            status="VALID_VALUE",
+            reason="COMPUTED",
+            is_diagnostic_only=False,
+            lower_is_better=False,
+            computation_time_seconds=0.01,
+        )
+        for name in ("silhouette", "davies_bouldin", "calinski_harabasz")
+    }
+    return EvaluationMetricsResult(entries=entries)
+
+
+def _min_environment():
+    from customer_segmentation.prototype.evaluation.manifest import EnvironmentBlock
+
+    return EnvironmentBlock(
+        python="3.11",
+        platform="Linux",
+        release="x",
+        machine="x86_64",
+        key_libraries={},
+    )
+
+
+def _passed_validation():
+    from customer_segmentation.prototype.evaluation.manifest import (
+        EvaluationValidationReport,
+    )
+
+    return EvaluationValidationReport(all_passed=True, checks=[])
+
+
+def _research_safety():
+    from customer_segmentation.prototype.evaluation.manifest import ResearchSafetyBlock
+
+    return ResearchSafetyBlock(
+        automatically_promoted_to_research=False,
+        scope="EVALUATED_PROTOTYPE",
+        appeared_in_research_evidence=False,
+        read_only_paths_unmodified=[],
+    )

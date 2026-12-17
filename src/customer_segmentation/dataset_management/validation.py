@@ -44,7 +44,11 @@ import pandas as pd
 from customer_segmentation.dataset_management.scope import (
     VALIDATION_RESULTS,
     VALIDATION_STATUSES,
+)
+from customer_segmentation.dataset_management.scope import (
     ValidationResult as _VR,
+)
+from customer_segmentation.dataset_management.scope import (
     ValidationStatus as _VS,
 )
 
@@ -128,7 +132,9 @@ def aggregate(block: ValidationBlock) -> str:
                 f"validation.{label}.result is {cat.result!r}; "
                 f"expected one of {sorted(VALIDATION_RESULTS)}."
             )
-    if any(c.result == _VR.FAIL.value for c in (block.file_level, block.structural, block.data_quality)):
+    if any(
+        c.result == _VR.FAIL.value for c in (block.file_level, block.structural, block.data_quality)
+    ):
         return _VR.FAIL.value
     if any(c.result == _VR.WARNING.value for c in (block.structural, block.data_quality)):
         return _VR.WARNING.value
@@ -142,8 +148,7 @@ def map_to_lifecycle(aggregate_result: str) -> str:
     """
     if aggregate_result not in VALIDATION_RESULTS:
         raise ValueError(
-            f"aggregate result {aggregate_result!r} is not one of "
-            f"{sorted(VALIDATION_RESULTS)}."
+            f"aggregate result {aggregate_result!r} is not one of " f"{sorted(VALIDATION_RESULTS)}."
         )
     if aggregate_result == _VR.FAIL.value:
         return _VS.FAILED.value
@@ -273,9 +278,7 @@ def _check_nan(df: pd.DataFrame, cat: CategoryResult) -> None:
         if has_nan:
             nan_columns.append(str(c))
     if nan_columns:
-        cat.warnings.append(
-            f"NaN values present in {len(nan_columns)} column(s)."
-        )
+        cat.warnings.append(f"NaN values present in {len(nan_columns)} column(s).")
     cat.stats["nan_columns"] = len(nan_columns)
 
 
@@ -307,9 +310,7 @@ def _check_inf(df: pd.DataFrame, cat: CategoryResult) -> None:
         except TypeError:
             continue
     if inf_columns:
-        cat.warnings.append(
-            f"Inf / -Inf values present in {len(inf_columns)} column(s)."
-        )
+        cat.warnings.append(f"Inf / -Inf values present in {len(inf_columns)} column(s).")
     cat.stats["inf_columns"] = len(inf_columns)
 
 
@@ -338,9 +339,7 @@ def _check_constant(df: pd.DataFrame, cat: CategoryResult) -> None:
         if not s_dropped.empty and s_dropped.nunique(dropna=True) == 1:
             constant_columns.append(str(c))
     if constant_columns:
-        cat.warnings.append(
-            f"Constant columns (single unique value): {len(constant_columns)}."
-        )
+        cat.warnings.append(f"Constant columns (single unique value): {len(constant_columns)}.")
     cat.stats["constant_columns"] = len(constant_columns)
 
 
@@ -382,9 +381,7 @@ def _check_mixed_columns(
         except Exception:
             continue
     if mixed:
-        cat.warnings.append(
-            f"Mixed-type columns: {len(mixed)} column(s)."
-        )
+        cat.warnings.append(f"Mixed-type columns: {len(mixed)} column(s).")
     cat.stats["mixed_columns"] = len(mixed)
 
 

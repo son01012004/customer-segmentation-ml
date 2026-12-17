@@ -704,9 +704,7 @@ class TestPerturbation:
         self-comparisons instead of a 7×7 grid of pairwise comparisons.
         """
         n_customers = 20
-        df = _make_labels_df(
-            n_customers=n_customers, n_repeats=5, n_seeds=5, n_sigmas=3
-        )
+        df = _make_labels_df(n_customers=n_customers, n_repeats=5, n_seeds=5, n_sigmas=3)
         result = analyze_block_n(df)
         assert result["matrices"], "Expected at least one PairwiseMatrix"
         # Block N has 3 algorithms × 7 unique runs (sigma=0 + 3 sigma=0.01
@@ -731,9 +729,7 @@ class TestPerturbation:
         For 7 unique runs: C(7, 2) = 21 expected pairs. With n_customers=10
         (the buggy code would produce C(70, 2) = 2415 pairs).
         """
-        df = _make_labels_df(
-            n_customers=10, n_repeats=5, n_seeds=5, n_sigmas=3
-        )
+        df = _make_labels_df(n_customers=10, n_repeats=5, n_seeds=5, n_sigmas=3)
         result = analyze_block_n(df)
         # per_pair rows are unique by (algorithm, run_id_a, run_id_b) — no
         # duplicate self-comparisons.
@@ -743,13 +739,10 @@ class TestPerturbation:
             algo_pairs = per_pair.loc[per_pair["algorithm"] == algo]
             # 7 unique runs × C(7, 2) = 21 expected pairs per algorithm.
             assert len(algo_pairs) == 21, (
-                f"Algorithm {algo}: expected 21 unique pairs "
-                f"(C(7, 2)), got {len(algo_pairs)}"
+                f"Algorithm {algo}: expected 21 unique pairs " f"(C(7, 2)), got {len(algo_pairs)}"
             )
             # Confirm no duplicate (run_id_a, run_id_b) entries.
-            pair_keys = list(
-                zip(algo_pairs["run_id_a"], algo_pairs["run_id_b"], strict=True)
-            )
+            pair_keys = list(zip(algo_pairs["run_id_a"], algo_pairs["run_id_b"], strict=True))
             assert len(set(pair_keys)) == len(pair_keys)
 
     def test_build_block_n_pairwise_table_deduplicates_runs(self):
@@ -760,15 +753,12 @@ class TestPerturbation:
             build_block_n_pairwise_table,
         )
 
-        df = _make_labels_df(
-            n_customers=15, n_repeats=5, n_seeds=5, n_sigmas=3
-        )
+        df = _make_labels_df(n_customers=15, n_repeats=5, n_seeds=5, n_sigmas=3)
         matrices = build_block_n_pairwise_table(df, label_compare_fn=compute_label_compare)
         assert matrices, "Expected at least one matrix for Block N"
         for m in matrices:
             assert len(m.run_ids) == 7, (
-                f"Algorithm {m.algorithm}: expected 7 unique runs, "
-                f"got {len(m.run_ids)}"
+                f"Algorithm {m.algorithm}: expected 7 unique runs, " f"got {len(m.run_ids)}"
             )
             assert len(set(m.run_ids)) == 7
             # Grid must be 7×7 (not 7 * 15 = 105).
@@ -779,9 +769,7 @@ class TestPerturbation:
         (n_unique_runs - 1) entries per algorithm: one per non-sigma=0 run.
         On the buggy code this would be inflated by the customer-row expansion.
         """
-        df = _make_labels_df(
-            n_customers=12, n_repeats=5, n_seeds=5, n_sigmas=3
-        )
+        df = _make_labels_df(n_customers=12, n_repeats=5, n_seeds=5, n_sigmas=3)
         result = analyze_block_n(df)
         baseline = result["baseline"]
         if not baseline.empty:
@@ -1026,9 +1014,7 @@ class TestReport:
         assert "tabulate" not in _df_to_markdown.__code__.co_names
 
         # Verify it actually produces a valid Markdown table.
-        df = pd.DataFrame(
-            {"algorithm": ["kmeans", "gmm"], "ari": [1.0, 0.982341]}
-        )
+        df = pd.DataFrame({"algorithm": ["kmeans", "gmm"], "ari": [1.0, 0.982341]})
         md = _df_to_markdown(df, max_rows=5)
         assert md.startswith("|")
         assert "| algorithm | ari |" in md
@@ -1124,6 +1110,7 @@ eva03:
         # Place exp01 summary CSV inside the synthetic_exp01_dir so the
         # runner can read it (runner resolves <exp01_reports_dir>/exp01_baseline_summary.csv).
         import shutil
+
         shutil.copy(synthetic_exp01_summary, synthetic_exp01_dir / "exp01_baseline_summary.csv")
         # Place exp03 selected CSV inside synthetic_exp05_results_dir's parent
         # because runner.py resolves it from "reports/exp03/..." literally.
@@ -1133,7 +1120,9 @@ eva03:
         shutil.copy(synthetic_exp03_selected, exp03_dir / "exp03_selected_configurations.csv")
         # Copy the labels parquet into the exp05 reports dir; runner.run()
         # resolves ``exp05_cluster_labels.parquet`` from exp05_reports_dir.
-        shutil.copy(synthetic_labels_parquet, synthetic_exp05_results_dir / "exp05_cluster_labels.parquet")
+        shutil.copy(
+            synthetic_labels_parquet, synthetic_exp05_results_dir / "exp05_cluster_labels.parquet"
+        )
 
         output_dir = tmp_path / "eva03_out"
         config_path = tmp_path / "eva03_config.yaml"

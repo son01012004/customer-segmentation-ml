@@ -30,9 +30,7 @@ def test_dataset_management_does_not_load_fastapi() -> None:
             chain.append(mod_name)
     # The package itself is not in this chain.
     for mod_name in chain:
-        assert not mod_name.startswith(pkg), (
-            f"fastapi was pulled in via {mod_name!r} from {pkg!r}"
-        )
+        assert not mod_name.startswith(pkg), f"fastapi was pulled in via {mod_name!r} from {pkg!r}"
 
 
 def test_dataset_management_does_not_load_sqlalchemy() -> None:

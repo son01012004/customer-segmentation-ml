@@ -86,6 +86,7 @@ _STABLE_FIELDS: Final[frozenset[str]] = frozenset(
         "clustering_id",
         "scope",
         "preprocessed_id",
+        "dataset_id",
         "ml_dataset_sha256",
         "algorithm",
         "algorithm_version",
@@ -170,6 +171,7 @@ class ClusteringManifest:
     clustering_id: str
     scope: str
     preprocessed_id: str
+    dataset_id: str
     ml_dataset_sha256: str
     algorithm: str
     algorithm_version: str
@@ -204,6 +206,7 @@ def build_clustering_manifest(
     experiment_result: ExperimentResult,
     clustering_id: str,
     preprocessed_id: str,
+    dataset_id: str,
     ml_dataset_sha256: str,
     config_sha256: str,
     experiment_log_path: str,
@@ -269,6 +272,7 @@ def build_clustering_manifest(
         clustering_id=clustering_id,
         scope="CLUSTERED_PROTOTYPE",
         preprocessed_id=preprocessed_id,
+        dataset_id=dataset_id,
         ml_dataset_sha256=ml_dataset_sha256,
         algorithm=algorithm,
         algorithm_version=experiment_result.algorithm_version,
@@ -432,6 +436,10 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> ClusteringManifest:
         clustering_id=str(data["clustering_id"]),
         scope=str(data["scope"]),
         preprocessed_id=str(data["preprocessed_id"]),
+        # Backward compat: manifests written before dataset_id was added
+        # omit the key; default to empty so old runs still parse. The
+        # DEV-06 validator flags an empty value explicitly.
+        dataset_id=str(data.get("dataset_id", "")),
         ml_dataset_sha256=str(data["ml_dataset_sha256"]),
         algorithm=str(data["algorithm"]),
         algorithm_version=str(data["algorithm_version"]),

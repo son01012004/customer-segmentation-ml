@@ -1,0 +1,980 @@
+{
+  "stage": "ML-06",
+  "stage_version": "ML06-v1.0",
+  "stage_status": "TECHNICALLY_IMPLEMENTED",
+  "scope_boundaries": [
+    "Fuzzy C-Means fuzzy clustering adapter implementation only.",
+    "Initial diagnostic runs with one (n_clusters, m, max_iter, error) per run; not a controlled sweep.",
+    "FCM-specific diagnostics recorded (n_clusters, fuzziness, max_iter, error, converged, n_iter, final_objective, objective_history summary, centroid / membership shape, membership integrity, per-row confidence summary, cluster_sizes from hard labels).",
+    "Soft clustering output (full fuzzy membership matrix) preserved via algorithm_output_*.parquet (CustomerID + Membership_k columns) and Membership_k columns in cluster_labels_*.parquet.",
+    "No algorithm comparison (EPIC-08).",
+    "No sweep over (n_clusters, m, max_iter, error) (EPIC-07).",
+    "Final objective / per-row confidence recorded as diagnostics only; no claim of 'best' configuration based on them.",
+    "Hard cluster label derived as argmax over the membership matrix and recorded alongside the membership matrix itself (lossy projection; downstream consumers needing soft partition MUST read Membership_k columns).",
+    "No segment profiling / naming (EPIC-09).",
+    "FE-06 outputs are READ-ONLY.",
+    "FCM consumes random_state for the membership-matrix Dirichlet initialisation; supports_random_state=True."
+  ],
+  "pending_review_notes": [
+    "Working default n_clusters=4 is WORKING_ASSUMPTION, not final approved.",
+    "Working default m=2.0 is WORKING_ASSUMPTION, not final approved.",
+    "Working default max_iter=300 is WORKING_ASSUMPTION, not final approved.",
+    "Working default error=1e-4 is WORKING_ASSUMPTION, not final approved.",
+    "Initial per-fuzziness diagnostics are NOT a controlled sweep; EPIC-07 owns that.",
+    "Soft clustering output (membership matrix) is preserved in algorithm_output_*.parquet and cluster_labels_*.parquet; EPIC-07/08/09 will consume it.",
+    "No claim of 'best n_clusters' / 'best m' / 'best algorithm' anywhere in this run."
+  ],
+  "assumptions": [
+    "FuzzyCMeansAdapter wraps a custom numpy-based Bezdek / Dunn FCM core (no external scikit-fuzzy dependency) with the (n_clusters, m, max_iter, error, random_state) hyperparameters.",
+    "CustomerID lives in metadata, never in matrix.",
+    "Seed policy: framework.random_seed.default OR per-algorithm override OR --seed. The seed IS consumed by the FCM core for the membership-matrix Dirichlet initialisation (supports_random_state=True).",
+    "Hard cluster label is derived as argmax over the membership matrix; the membership matrix itself is the primary output and is preserved verbatim.",
+    "FCM final objective J_m is recorded as algorithm-specific diagnostic only; model-selection comparison is OUT OF SCOPE for ML-06.",
+    "The custom Bezdek FCM core has no external FCM dependency, so floating-point determinism holds within the same numpy version."
+  ],
+  "input": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/final_clustering_dataset.parquet",
+    "sha256": "ba54033e45525bf5123c2d9d3684b110676a84e81d4d505bb781a3be10980f9c",
+    "shape": [
+      4371,
+      14
+    ],
+    "feature_set": [
+      "Recency",
+      "Frequency",
+      "Monetary",
+      "TotalQuantity",
+      "AverageQuantity",
+      "BasketSize",
+      "TenureDays",
+      "PurchaseIntervalMean",
+      "PurchaseIntervalStd",
+      "ActiveDays",
+      "AverageInvoiceValue",
+      "ProductsPerInvoice",
+      "CancellationRate",
+      "ReturnRate"
+    ]
+  },
+  "metadata": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/customer_metadata.parquet",
+    "sha256": "c2a42b3c8b035dcf6a5af8e4b6afb6a444099e6ad0e12a271ea59d95c7382ad2",
+    "shape": [
+      4371,
+      1
+    ]
+  },
+  "config": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/configs/clustering.yaml",
+    "sha256": "d5172c4640d7bc2cbbaa0bc22b9de9353c4e851bbf21dec2e801bf06951abd79"
+  },
+  "primary_experiment": {
+    "experiment_id": "ML-06-FCM-c4-m2-err0.0001-mi300-seed42",
+    "hyperparameters": {
+      "n_clusters": 4,
+      "m": 2.0,
+      "max_iter": 300,
+      "error": 0.0001,
+      "random_state": 42
+    },
+    "status": "SUCCESS",
+    "n_clusters": 4,
+    "n_samples": 4371,
+    "execution_time": 0.06523759899937431,
+    "timestamp": "2026-09-21T07:36:54.415175+00:00",
+    "platform": {
+      "python": "3.14.4",
+      "system": "Linux",
+      "release": "7.0.0-31-generic",
+      "machine": "x86_64"
+    },
+    "library_versions": {
+      "numpy": "2.3.5",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "25.0.1"
+    },
+    "metrics_placeholder": {
+      "silhouette": null,
+      "davies_bouldin": null,
+      "calinski_harabasz": null,
+      "wcss": null,
+      "stability": null,
+      "runtime": null,
+      "extra": {}
+    },
+    "cluster_result_extra": {
+      "n_clusters": 4,
+      "fuzziness": 2.0,
+      "max_iter": 300,
+      "error": 0.0001,
+      "random_state": 42,
+      "converged": true,
+      "n_iter": 60,
+      "final_objective": 110009.66726040395,
+      "objective_history_length": 60,
+      "objective_history_first_5": [
+        307089.8604762757,
+        193639.86897224875,
+        193194.60952384459,
+        191365.0243498699,
+        184720.25747013633
+      ],
+      "objective_history_last_5": [
+        110009.66817063992,
+        110009.6678959915,
+        110009.66767828556,
+        110009.6675057028,
+        110009.66736888117
+      ],
+      "centroid_shape": [
+        4,
+        14
+      ],
+      "membership_shape": [
+        4371,
+        4
+      ],
+      "membership_min": 0.00046739976291155686,
+      "membership_max": 0.9952392758623071,
+      "membership_row_sum_min": 0.9999999999999997,
+      "membership_row_sum_max": 1.0000000000000002,
+      "cluster_sizes": {
+        "0": 1337,
+        "1": 529,
+        "2": 1928,
+        "3": 577
+      },
+      "membership_confidence_min": 0.26243864062674416,
+      "membership_confidence_max": 0.9952392758623071,
+      "membership_confidence_mean": 0.6151602220675751
+    },
+    "cluster_result": {
+      "algorithm": "fuzzy_cmeans",
+      "algorithm_version": "custom_v1",
+      "algorithm_family": "fuzzy",
+      "n_samples": 4371,
+      "n_features": 14,
+      "n_clusters": 4,
+      "cluster_labels_shape": [
+        4371
+      ],
+      "cluster_labels_dtype": "int64",
+      "cluster_labels_first_5": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "soft_probabilities_shape": null,
+      "soft_membership_shape": [
+        4371,
+        4
+      ],
+      "noise_label": -1,
+      "noise_count": 0,
+      "noise_ratio": 0.0,
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "model_artifact_path": null,
+      "extra": {
+        "n_clusters": 4,
+        "fuzziness": 2.0,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42,
+        "converged": true,
+        "n_iter": 60,
+        "final_objective": 110009.66726040395,
+        "objective_history_length": 60,
+        "objective_history_first_5": [
+          307089.8604762757,
+          193639.86897224875,
+          193194.60952384459,
+          191365.0243498699,
+          184720.25747013633
+        ],
+        "objective_history_last_5": [
+          110009.66817063992,
+          110009.6678959915,
+          110009.66767828556,
+          110009.6675057028,
+          110009.66736888117
+        ],
+        "centroid_shape": [
+          4,
+          14
+        ],
+        "membership_shape": [
+          4371,
+          4
+        ],
+        "membership_min": 0.00046739976291155686,
+        "membership_max": 0.9952392758623071,
+        "membership_row_sum_min": 0.9999999999999997,
+        "membership_row_sum_max": 1.0000000000000002,
+        "cluster_sizes": {
+          "0": 1337,
+          "1": 529,
+          "2": 1928,
+          "3": 577
+        },
+        "membership_confidence_min": 0.26243864062674416,
+        "membership_confidence_max": 0.9952392758623071,
+        "membership_confidence_mean": 0.6151602220675751
+      },
+      "metrics": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      }
+    },
+    "soft_membership_shape": [
+      4371,
+      4
+    ],
+    "supports_random_state": true,
+    "random_seed_used": 42,
+    "random_seed_requested": 42,
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.json",
+      "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.parquet"
+    }
+  },
+  "per_fuzziness_diagnostic": [
+    {
+      "experiment_id": "ML-06-FCM-diag-c4-m1.5-err0.0001-mi300-seed42",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "m": 1.5,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.05508968800131697,
+      "timestamp": "2026-09-21T07:36:54.497958+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_clusters": 4,
+        "fuzziness": 1.5,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42,
+        "converged": true,
+        "n_iter": 41,
+        "final_objective": 154974.80050145296,
+        "objective_history_length": 41,
+        "objective_history_first_5": [
+          470254.8572470951,
+          386873.7189800829,
+          381778.0200069427,
+          351191.9342956117,
+          277131.87796567945
+        ],
+        "objective_history_last_5": [
+          154974.80340543995,
+          154974.80213460504,
+          154974.80137840082,
+          154974.8009284498,
+          154974.80066073465
+        ],
+        "centroid_shape": [
+          4,
+          14
+        ],
+        "membership_shape": [
+          4371,
+          4
+        ],
+        "membership_min": 4.875942459311482e-08,
+        "membership_max": 0.9999982062950628,
+        "membership_row_sum_min": 0.9999999999999998,
+        "membership_row_sum_max": 1.0000000000000002,
+        "cluster_sizes": {
+          "0": 584,
+          "1": 534,
+          "2": 3033,
+          "3": 220
+        },
+        "membership_confidence_min": 0.28695492668615036,
+        "membership_confidence_max": 0.9999982062950628,
+        "membership_confidence_mean": 0.9467074921937579
+      },
+      "cluster_result": {
+        "algorithm": "fuzzy_cmeans",
+        "algorithm_version": "custom_v1",
+        "algorithm_family": "fuzzy",
+        "n_samples": 4371,
+        "n_features": 14,
+        "n_clusters": 4,
+        "cluster_labels_shape": [
+          4371
+        ],
+        "cluster_labels_dtype": "int64",
+        "cluster_labels_first_5": [
+          3,
+          0,
+          0,
+          3,
+          0
+        ],
+        "soft_probabilities_shape": null,
+        "soft_membership_shape": [
+          4371,
+          4
+        ],
+        "noise_label": -1,
+        "noise_count": 0,
+        "noise_ratio": 0.0,
+        "supports_random_state": true,
+        "random_seed_used": 42,
+        "model_artifact_path": null,
+        "extra": {
+          "n_clusters": 4,
+          "fuzziness": 1.5,
+          "max_iter": 300,
+          "error": 0.0001,
+          "random_state": 42,
+          "converged": true,
+          "n_iter": 41,
+          "final_objective": 154974.80050145296,
+          "objective_history_length": 41,
+          "objective_history_first_5": [
+            470254.8572470951,
+            386873.7189800829,
+            381778.0200069427,
+            351191.9342956117,
+            277131.87796567945
+          ],
+          "objective_history_last_5": [
+            154974.80340543995,
+            154974.80213460504,
+            154974.80137840082,
+            154974.8009284498,
+            154974.80066073465
+          ],
+          "centroid_shape": [
+            4,
+            14
+          ],
+          "membership_shape": [
+            4371,
+            4
+          ],
+          "membership_min": 4.875942459311482e-08,
+          "membership_max": 0.9999982062950628,
+          "membership_row_sum_min": 0.9999999999999998,
+          "membership_row_sum_max": 1.0000000000000002,
+          "cluster_sizes": {
+            "0": 584,
+            "1": 534,
+            "2": 3033,
+            "3": 220
+          },
+          "membership_confidence_min": 0.28695492668615036,
+          "membership_confidence_max": 0.9999982062950628,
+          "membership_confidence_mean": 0.9467074921937579
+        },
+        "metrics": {
+          "silhouette": null,
+          "davies_bouldin": null,
+          "calinski_harabasz": null,
+          "wcss": null,
+          "stability": null,
+          "runtime": null,
+          "extra": {}
+        }
+      },
+      "soft_membership_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-diag-c4-m1.5-err0.0001-mi300-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-diag-c4-m1.5-err0.0001-mi300-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-diag-c4-m1.5-err0.0001-mi300-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-06-FCM-diag-c4-m2-err0.0001-mi300-seed42",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "m": 2.0,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.06884315899878857,
+      "timestamp": "2026-09-21T07:36:54.594847+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_clusters": 4,
+        "fuzziness": 2.0,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42,
+        "converged": true,
+        "n_iter": 60,
+        "final_objective": 110009.66726040395,
+        "objective_history_length": 60,
+        "objective_history_first_5": [
+          307089.8604762757,
+          193639.86897224875,
+          193194.60952384459,
+          191365.0243498699,
+          184720.25747013633
+        ],
+        "objective_history_last_5": [
+          110009.66817063992,
+          110009.6678959915,
+          110009.66767828556,
+          110009.6675057028,
+          110009.66736888117
+        ],
+        "centroid_shape": [
+          4,
+          14
+        ],
+        "membership_shape": [
+          4371,
+          4
+        ],
+        "membership_min": 0.00046739976291155686,
+        "membership_max": 0.9952392758623071,
+        "membership_row_sum_min": 0.9999999999999997,
+        "membership_row_sum_max": 1.0000000000000002,
+        "cluster_sizes": {
+          "0": 1337,
+          "1": 529,
+          "2": 1928,
+          "3": 577
+        },
+        "membership_confidence_min": 0.26243864062674416,
+        "membership_confidence_max": 0.9952392758623071,
+        "membership_confidence_mean": 0.6151602220675751
+      },
+      "cluster_result": {
+        "algorithm": "fuzzy_cmeans",
+        "algorithm_version": "custom_v1",
+        "algorithm_family": "fuzzy",
+        "n_samples": 4371,
+        "n_features": 14,
+        "n_clusters": 4,
+        "cluster_labels_shape": [
+          4371
+        ],
+        "cluster_labels_dtype": "int64",
+        "cluster_labels_first_5": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "soft_probabilities_shape": null,
+        "soft_membership_shape": [
+          4371,
+          4
+        ],
+        "noise_label": -1,
+        "noise_count": 0,
+        "noise_ratio": 0.0,
+        "supports_random_state": true,
+        "random_seed_used": 42,
+        "model_artifact_path": null,
+        "extra": {
+          "n_clusters": 4,
+          "fuzziness": 2.0,
+          "max_iter": 300,
+          "error": 0.0001,
+          "random_state": 42,
+          "converged": true,
+          "n_iter": 60,
+          "final_objective": 110009.66726040395,
+          "objective_history_length": 60,
+          "objective_history_first_5": [
+            307089.8604762757,
+            193639.86897224875,
+            193194.60952384459,
+            191365.0243498699,
+            184720.25747013633
+          ],
+          "objective_history_last_5": [
+            110009.66817063992,
+            110009.6678959915,
+            110009.66767828556,
+            110009.6675057028,
+            110009.66736888117
+          ],
+          "centroid_shape": [
+            4,
+            14
+          ],
+          "membership_shape": [
+            4371,
+            4
+          ],
+          "membership_min": 0.00046739976291155686,
+          "membership_max": 0.9952392758623071,
+          "membership_row_sum_min": 0.9999999999999997,
+          "membership_row_sum_max": 1.0000000000000002,
+          "cluster_sizes": {
+            "0": 1337,
+            "1": 529,
+            "2": 1928,
+            "3": 577
+          },
+          "membership_confidence_min": 0.26243864062674416,
+          "membership_confidence_max": 0.9952392758623071,
+          "membership_confidence_mean": 0.6151602220675751
+        },
+        "metrics": {
+          "silhouette": null,
+          "davies_bouldin": null,
+          "calinski_harabasz": null,
+          "wcss": null,
+          "stability": null,
+          "runtime": null,
+          "extra": {}
+        }
+      },
+      "soft_membership_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-diag-c4-m2-err0.0001-mi300-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-diag-c4-m2-err0.0001-mi300-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-diag-c4-m2-err0.0001-mi300-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-06-FCM-diag-c4-m2.5-err0.0001-mi300-seed42",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "m": 2.5,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.13271464499848662,
+      "timestamp": "2026-09-21T07:36:54.753913+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_clusters": 4,
+        "fuzziness": 2.5,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42,
+        "converged": true,
+        "n_iter": 100,
+        "final_objective": 63855.75962749103,
+        "objective_history_length": 100,
+        "objective_history_first_5": [
+          211730.7387182833,
+          96847.37670811106,
+          96760.25356618714,
+          96513.91084062599,
+          95739.742002476
+        ],
+        "objective_history_last_5": [
+          63855.75997209011,
+          63855.75988926634,
+          63855.75981406447,
+          63855.75974578284,
+          63855.75968378445
+        ],
+        "centroid_shape": [
+          4,
+          14
+        ],
+        "membership_shape": [
+          4371,
+          4
+        ],
+        "membership_min": 0.003821772835629442,
+        "membership_max": 0.9739806497277179,
+        "membership_row_sum_min": 0.9999999999999997,
+        "membership_row_sum_max": 1.0000000000000002,
+        "cluster_sizes": {
+          "0": 1458,
+          "1": 545,
+          "2": 1766,
+          "3": 602
+        },
+        "membership_confidence_min": 0.256795607561073,
+        "membership_confidence_max": 0.9739806497277179,
+        "membership_confidence_mean": 0.4975540733884273
+      },
+      "cluster_result": {
+        "algorithm": "fuzzy_cmeans",
+        "algorithm_version": "custom_v1",
+        "algorithm_family": "fuzzy",
+        "n_samples": 4371,
+        "n_features": 14,
+        "n_clusters": 4,
+        "cluster_labels_shape": [
+          4371
+        ],
+        "cluster_labels_dtype": "int64",
+        "cluster_labels_first_5": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "soft_probabilities_shape": null,
+        "soft_membership_shape": [
+          4371,
+          4
+        ],
+        "noise_label": -1,
+        "noise_count": 0,
+        "noise_ratio": 0.0,
+        "supports_random_state": true,
+        "random_seed_used": 42,
+        "model_artifact_path": null,
+        "extra": {
+          "n_clusters": 4,
+          "fuzziness": 2.5,
+          "max_iter": 300,
+          "error": 0.0001,
+          "random_state": 42,
+          "converged": true,
+          "n_iter": 100,
+          "final_objective": 63855.75962749103,
+          "objective_history_length": 100,
+          "objective_history_first_5": [
+            211730.7387182833,
+            96847.37670811106,
+            96760.25356618714,
+            96513.91084062599,
+            95739.742002476
+          ],
+          "objective_history_last_5": [
+            63855.75997209011,
+            63855.75988926634,
+            63855.75981406447,
+            63855.75974578284,
+            63855.75968378445
+          ],
+          "centroid_shape": [
+            4,
+            14
+          ],
+          "membership_shape": [
+            4371,
+            4
+          ],
+          "membership_min": 0.003821772835629442,
+          "membership_max": 0.9739806497277179,
+          "membership_row_sum_min": 0.9999999999999997,
+          "membership_row_sum_max": 1.0000000000000002,
+          "cluster_sizes": {
+            "0": 1458,
+            "1": 545,
+            "2": 1766,
+            "3": 602
+          },
+          "membership_confidence_min": 0.256795607561073,
+          "membership_confidence_max": 0.9739806497277179,
+          "membership_confidence_mean": 0.4975540733884273
+        },
+        "metrics": {
+          "silhouette": null,
+          "davies_bouldin": null,
+          "calinski_harabasz": null,
+          "wcss": null,
+          "stability": null,
+          "runtime": null,
+          "extra": {}
+        }
+      },
+      "soft_membership_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-diag-c4-m2.5-err0.0001-mi300-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-diag-c4-m2.5-err0.0001-mi300-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-diag-c4-m2.5-err0.0001-mi300-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-06-FCM-diag-c4-m3-err0.0001-mi300-seed42",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "m": 3.0,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.05182331600008183,
+      "timestamp": "2026-09-21T07:36:54.831960+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_clusters": 4,
+        "fuzziness": 3.0,
+        "max_iter": 300,
+        "error": 0.0001,
+        "random_state": 42,
+        "converged": true,
+        "n_iter": 45,
+        "final_objective": 35051.7537432258,
+        "objective_history_length": 45,
+        "objective_history_first_5": [
+          152237.49294481627,
+          48430.67889346444,
+          48408.33192198661,
+          48359.41388530396,
+          48235.69190688478
+        ],
+        "objective_history_last_5": [
+          35051.754979444304,
+          35051.75450601564,
+          35051.75419218288,
+          35051.75398212296,
+          35051.753840138306
+        ],
+        "centroid_shape": [
+          4,
+          14
+        ],
+        "membership_shape": [
+          4371,
+          4
+        ],
+        "membership_min": 0.012158299948924351,
+        "membership_max": 0.9037563888758611,
+        "membership_row_sum_min": 0.9999999999999997,
+        "membership_row_sum_max": 1.0000000000000002,
+        "cluster_sizes": {
+          "0": 1491,
+          "1": 568,
+          "2": 1687,
+          "3": 625
+        },
+        "membership_confidence_min": 0.2548606894444308,
+        "membership_confidence_max": 0.9037563888758611,
+        "membership_confidence_mean": 0.4586934504266879
+      },
+      "cluster_result": {
+        "algorithm": "fuzzy_cmeans",
+        "algorithm_version": "custom_v1",
+        "algorithm_family": "fuzzy",
+        "n_samples": 4371,
+        "n_features": 14,
+        "n_clusters": 4,
+        "cluster_labels_shape": [
+          4371
+        ],
+        "cluster_labels_dtype": "int64",
+        "cluster_labels_first_5": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "soft_probabilities_shape": null,
+        "soft_membership_shape": [
+          4371,
+          4
+        ],
+        "noise_label": -1,
+        "noise_count": 0,
+        "noise_ratio": 0.0,
+        "supports_random_state": true,
+        "random_seed_used": 42,
+        "model_artifact_path": null,
+        "extra": {
+          "n_clusters": 4,
+          "fuzziness": 3.0,
+          "max_iter": 300,
+          "error": 0.0001,
+          "random_state": 42,
+          "converged": true,
+          "n_iter": 45,
+          "final_objective": 35051.7537432258,
+          "objective_history_length": 45,
+          "objective_history_first_5": [
+            152237.49294481627,
+            48430.67889346444,
+            48408.33192198661,
+            48359.41388530396,
+            48235.69190688478
+          ],
+          "objective_history_last_5": [
+            35051.754979444304,
+            35051.75450601564,
+            35051.75419218288,
+            35051.75398212296,
+            35051.753840138306
+          ],
+          "centroid_shape": [
+            4,
+            14
+          ],
+          "membership_shape": [
+            4371,
+            4
+          ],
+          "membership_min": 0.012158299948924351,
+          "membership_max": 0.9037563888758611,
+          "membership_row_sum_min": 0.9999999999999997,
+          "membership_row_sum_max": 1.0000000000000002,
+          "cluster_sizes": {
+            "0": 1491,
+            "1": 568,
+            "2": 1687,
+            "3": 625
+          },
+          "membership_confidence_min": 0.2548606894444308,
+          "membership_confidence_max": 0.9037563888758611,
+          "membership_confidence_mean": 0.4586934504266879
+        },
+        "metrics": {
+          "silhouette": null,
+          "davies_bouldin": null,
+          "calinski_harabasz": null,
+          "wcss": null,
+          "stability": null,
+          "runtime": null,
+          "extra": {}
+        }
+      },
+      "soft_membership_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-diag-c4-m3-err0.0001-mi300-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-diag-c4-m3-err0.0001-mi300-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-diag-c4-m3-err0.0001-mi300-seed42.parquet"
+      }
+    }
+  ],
+  "artifacts": {
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.json",
+      "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-06-FCM-c4-m2-err0.0001-mi300-seed42.parquet"
+    }
+  }
+}

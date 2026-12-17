@@ -21,12 +21,12 @@ Hard constraints (AGENTS.md §2 / EPIC-08 boundary):
 from __future__ import annotations
 
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from sklearn.metrics import (
     adjusted_mutual_info_score,
     adjusted_rand_score,
     normalized_mutual_info_score,
 )
-from scipy.optimize import linear_sum_assignment
 
 from customer_segmentation.evaluation.eva03.types import HungarianAssignment
 
@@ -96,7 +96,7 @@ def _contingency_matrix(
     row_idx = {v: i for i, v in enumerate(rows_a)}
     col_idx = {v: j for j, v in enumerate(cols_b)}
     matrix = np.zeros((len(rows_a), len(cols_b)), dtype=np.int64)
-    for ai, bi in zip(a, b):
+    for ai, bi in zip(a, b, strict=False):
         matrix[row_idx[int(ai)], col_idx[int(bi)]] += 1
     return matrix, rows_a, cols_b
 
@@ -165,7 +165,7 @@ def hungarian_align(
     source_labels: list[int] = []
     target_labels: list[int] = []
     overlap_counts: list[int] = []
-    for r, c in zip(row_ind, col_ind):
+    for r, c in zip(row_ind, col_ind, strict=False):
         # Drop padded dummy mappings.
         if r >= matrix.shape[0] or c >= matrix.shape[1]:
             continue

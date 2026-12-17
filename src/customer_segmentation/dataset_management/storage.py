@@ -84,13 +84,10 @@ def derive_dataset_id(sha256_hex: str) -> str:
         )
     s = sha256_hex.lower()
     if not all(c in "0123456789abcdef" for c in s):
-        raise StoragePathError(
-            f"sha256_hex must be lowercase hex; got {sha256_hex!r}."
-        )
+        raise StoragePathError(f"sha256_hex must be lowercase hex; got {sha256_hex!r}.")
     if len(s) < DATASET_ID_HEX_LEN:
         raise StoragePathError(
-            f"sha256_hex must be at least {DATASET_ID_HEX_LEN} hex chars; "
-            f"got length {len(s)}."
+            f"sha256_hex must be at least {DATASET_ID_HEX_LEN} hex chars; " f"got length {len(s)}."
         )
     return DATASET_ID_PREFIX + s[:DATASET_ID_HEX_LEN]
 
@@ -132,8 +129,7 @@ def dataset_dir(storage_root: Path, dataset_id: str) -> Path:
         candidate.relative_to(root_resolved)
     except ValueError as exc:
         raise StoragePathError(
-            f"Computed dataset dir {candidate!s} is not inside storage root "
-            f"{root_resolved!s}."
+            f"Computed dataset dir {candidate!s} is not inside storage root " f"{root_resolved!s}."
         ) from exc
     return candidate
 
@@ -172,7 +168,7 @@ def find_existing_dataset(storage_root: Path, sha256_hex: str) -> Path | None:
     if not root.exists():
         return None
     target = sha256_hex.lower()
-    for manifest_path in sorted(root.glob(f"*/manifest.json")):
+    for manifest_path in sorted(root.glob("*/manifest.json")):
         try:
             with manifest_path.open("r", encoding="utf-8") as fh:
                 data = _safe_load_json(fh.read())
@@ -222,9 +218,7 @@ def resolve_storage_root(config: Mapping[str, Any]) -> Path:
     """
     raw = config.get("storage_root")
     if not isinstance(raw, str) or not raw:
-        raise StoragePathError(
-            "Config is missing 'storage_root' (must be a non-empty string)."
-        )
+        raise StoragePathError("Config is missing 'storage_root' (must be a non-empty string).")
     return Path(raw).resolve()
 
 
@@ -311,17 +305,13 @@ def validate_config(config: Mapping[str, Any]) -> None:
         raise StoragePathError("'supported_import_formats' must be a non-empty list.")
     for i, f in enumerate(fmts):
         if not isinstance(f, str) or not f:
-            raise StoragePathError(
-                f"'supported_import_formats'[{i}] must be a non-empty string."
-            )
+            raise StoragePathError(f"'supported_import_formats'[{i}] must be a non-empty string.")
         if f.startswith("."):
             raise StoragePathError(
                 f"'supported_import_formats'[{i}] must not start with a dot; got {f!r}."
             )
         if f != f.lower():
-            raise StoragePathError(
-                f"'supported_import_formats'[{i}] must be lowercase; got {f!r}."
-            )
+            raise StoragePathError(f"'supported_import_formats'[{i}] must be lowercase; got {f!r}.")
 
     enc = config.get("default_csv_encoding")
     if not isinstance(enc, str) or not enc:
@@ -332,15 +322,11 @@ def validate_config(config: Mapping[str, Any]) -> None:
         raise StoragePathError("'source_path_policy' must be a mapping.")
     aes = spp.get("allow_external_source")
     if not isinstance(aes, bool):
-        raise StoragePathError(
-            "'source_path_policy.allow_external_source' must be a boolean."
-        )
+        raise StoragePathError("'source_path_policy.allow_external_source' must be a boolean.")
 
     readonly = config.get("readonly_research_paths")
     if not isinstance(readonly, list):
         raise StoragePathError("'readonly_research_paths' must be a list.")
     for i, p in enumerate(readonly):
         if not isinstance(p, str) or not p:
-            raise StoragePathError(
-                f"'readonly_research_paths'[{i}] must be a non-empty string."
-            )
+            raise StoragePathError(f"'readonly_research_paths'[{i}] must be a non-empty string.")

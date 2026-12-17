@@ -18,7 +18,6 @@ from customer_segmentation.dataset_management.storage import (
     validate_config,
 )
 
-
 # ---------------------------------------------------------------------------
 # derive_dataset_id
 # ---------------------------------------------------------------------------
@@ -114,7 +113,7 @@ def test_find_existing_dataset_finds_matching_hash(tmp_path: Path) -> None:
 def test_find_existing_dataset_skips_unrelated_manifests(tmp_path: Path) -> None:
     root = (tmp_path / "datasets").resolve()
     root.mkdir(parents=True, exist_ok=True)
-    for i, h in enumerate(["c", "d", "e"]):
+    for _i, h in enumerate(["c", "d", "e"]):
         ds_id = f"ds_{h * 24}"
         (root / ds_id).mkdir()
         (root / ds_id / "manifest.json").write_text(

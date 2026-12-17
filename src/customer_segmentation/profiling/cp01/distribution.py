@@ -29,9 +29,8 @@ Hard constraints (AGENTS.md §2):
 
 from __future__ import annotations
 
-import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Mapping, Sequence
 
 from customer_segmentation.profiling.cp01.size_analysis import ClusterSizeRow
 
@@ -108,8 +107,8 @@ def compute_distribution_indicators(
         median = (
             sorted_sizes[len(sorted_sizes) // 2]
             if len(sorted_sizes) % 2 == 1
-            else (sorted_sizes[len(sorted_sizes) // 2 - 1]
-                  + sorted_sizes[len(sorted_sizes) // 2]) / 2.0
+            else (sorted_sizes[len(sorted_sizes) // 2 - 1] + sorted_sizes[len(sorted_sizes) // 2])
+            / 2.0
         )
         deviation = _equal_size_deviation(sizes)
         out.append(

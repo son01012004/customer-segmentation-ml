@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Clustering benchmark on dataset vn\_marketplace.}
+\label{tab:benchmark-vn_marketplace}
+\small
+\begin{tabular}{llllllllllllllll}
+\hline
+\textbf{dataset} & \textbf{algorithm} & \textbf{n\_samples} & \textbf{n\_samples\_used} & \textbf{n\_features} & \textbf{n\_clusters} & \textbf{noise\_ratio} & \textbf{silhouette} & \textbf{davies\_bouldin} & \textbf{calinski\_harabasz} & \textbf{wcss} & \textbf{ari\_stability} & \textbf{ami\_stability} & \textbf{runtime\_seconds} & \textbf{peak\_memory\_mb} & \textbf{status} \\
+\hline
+vn\_marketplace & kmeans & 27872 & 27872 & 24 & 2 & 0.0 & 0.3352 & 1.4206 & 8455.5133 & 206135.462 & 0.9695 & 0.9376 & 0.1219 & 10.2755 & SUCCESS \\
+vn\_marketplace & agglomerative & 27872 & 5000 & 24 & 2 & 0.0 & 0.3128 & 1.5813 & 1776.1731 & 39200.0148 & 0.8427 & 0.7481 & 0.783 & 108.2289 & SUCCESS \\
+vn\_marketplace & dbscan & 27872 & 27872 & 24 & 1 & 0.0007 & -- & -- & -- & 83020.3533 & -- & -- & 13.9042 & 761.9332 & DEGENERATE \\
+vn\_marketplace & gmm & 27872 & 27872 & 24 & 2 & 0.0 & 0.318 & 1.5288 & 7642.7043 & 211917.1449 & 0.968 & 0.9348 & 1.5685 & 16.4867 & SUCCESS \\
+vn\_marketplace & fuzzy\_cmeans & 27872 & 27872 & 24 & 2 & 0.0 & 0.3076 & 1.459 & 8303.2297 & 207227.7059 & 0.9757 & 0.9491 & 0.2199 & 8.7842 & SUCCESS \\
+\hline
+\end{tabular}
+\end{table}

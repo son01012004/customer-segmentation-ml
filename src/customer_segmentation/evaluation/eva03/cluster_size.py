@@ -83,20 +83,12 @@ def analyze_cluster_size_variation(
             algo = str(r.get("algorithm"))
             run_id = str(r.get("run_id"))
             sigma = r.get("sigma")
-            sigma_val = (
-                float(sigma) if pd.notna(sigma) else None
-            )
+            sigma_val = float(sigma) if pd.notna(sigma) else None
             perturbation_seed = r.get("perturbation_seed")
-            pseed_val = (
-                int(perturbation_seed) if pd.notna(perturbation_seed) else None
-            )
+            pseed_val = int(perturbation_seed) if pd.notna(perturbation_seed) else None
             raw_cs = r.get("cluster_sizes")
             try:
-                cs = (
-                    eval(raw_cs)
-                    if isinstance(raw_cs, str) and raw_cs.startswith("{")
-                    else {}
-                )
+                cs = eval(raw_cs) if isinstance(raw_cs, str) and raw_cs.startswith("{") else {}
             except Exception:
                 continue
             for cluster_id, count in cs.items():
@@ -118,9 +110,7 @@ def analyze_cluster_size_variation(
         return detail_df
 
     # Group by (block, algorithm, cluster_id) to compute min/max/range/...
-    grouped = detail_df.groupby(
-        ["block", "algorithm", "cluster_id", "source_artifact"]
-    )
+    grouped = detail_df.groupby(["block", "algorithm", "cluster_id", "source_artifact"])
 
     summary_rows: list[dict[str, Any]] = []
     for (block, algo, cluster_id, src), grp in grouped:
@@ -135,9 +125,7 @@ def analyze_cluster_size_variation(
                 "customer_count_max": int(max(values)),
                 "customer_count_range": int(max(values) - min(values)),
                 "customer_count_mean": float(sum(values) / len(values)),
-                "customer_count_std": (
-                    float(pstdev(values)) if len(values) > 1 else 0.0
-                ),
+                "customer_count_std": (float(pstdev(values)) if len(values) > 1 else 0.0),
                 "source_artifact": src,
             }
         )

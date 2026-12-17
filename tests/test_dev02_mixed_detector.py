@@ -14,7 +14,6 @@ from customer_segmentation.dataset_management.importer import (
     detect_mixed,
 )
 
-
 # ---------------------------------------------------------------------------
 # Conservative schema detection
 # ---------------------------------------------------------------------------

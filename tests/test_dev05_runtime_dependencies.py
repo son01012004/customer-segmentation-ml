@@ -146,7 +146,6 @@ class TestPinnedDependencies:
             "csv",
             "collections",
             "collections.abc",
-            "dataclasses",
             "itertools",
             "functools",
             "abc",
@@ -172,11 +171,10 @@ class TestPinnedDependencies:
                         top = n.name.split(".")[0]
                         if top not in declared and not top.startswith("customer_segmentation"):
                             offenders.append((p, "import", n.name))
-                elif isinstance(node, ast.ImportFrom):
-                    if node.module:
-                        top = node.module.split(".")[0]
-                        if top not in declared and not top.startswith("customer_segmentation"):
-                            offenders.append((p, "from", node.module))
-        assert offenders == [], f"Undeclared imports: " + "\n".join(
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    top = node.module.split(".")[0]
+                    if top not in declared and not top.startswith("customer_segmentation"):
+                        offenders.append((p, "from", node.module))
+        assert offenders == [], "Undeclared imports: " + "\n".join(
             f"  {p}: {kind} {name}" for p, kind, name in offenders
         )

@@ -36,10 +36,10 @@ from __future__ import annotations
 
 from customer_segmentation.dataset_management.importer import (
     DEFAULT_CONFIG_PATH,
+    MIXED_TYPE_RANKS,
     ImportError,
     ImportRequest,
     ImportResult,
-    MIXED_TYPE_RANKS,
     build_request_from_args,
     detect_mixed,
     detect_schema,

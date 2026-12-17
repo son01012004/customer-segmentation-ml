@@ -45,13 +45,10 @@ from customer_segmentation.dataset_management import (
     build_request_from_args,
     import_dataset,
 )
-from customer_segmentation.dataset_management.importer import build_request_from_args
 from customer_segmentation.dataset_management.validation import FilePreflightError
 
-# `build_request_from_args` is re-exported via __init__; the explicit
-# import above is kept for type-hint clarity in the docstring. The
-# `import_dataset` reference below keeps the importer module on the
-# import path; the canonical entry point is the re-export.
+# `build_request_from_args` is re-exported via __init__ and used below; the
+# importer module stays on the import path via `import_dataset`.
 _ = import_dataset
 _ = DEFAULT_CONFIG_PATH
 
@@ -60,9 +57,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments."""
     parser = argparse.ArgumentParser(
         prog="dev02_import_dataset",
-        description=(
-            "Import a CSV or Parquet file as a DEV-02 prototype dataset."
-        ),
+        description=("Import a CSV or Parquet file as a DEV-02 prototype dataset."),
     )
     parser.add_argument(
         "--file",
@@ -88,8 +83,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--config",
         default=str(DEFAULT_CONFIG_PATH),
         help=(
-            "Path to the DEV-02 dataset-management config YAML. "
-            f"Default: {DEFAULT_CONFIG_PATH}."
+            "Path to the DEV-02 dataset-management config YAML. " f"Default: {DEFAULT_CONFIG_PATH}."
         ),
     )
     return parser.parse_args(argv)

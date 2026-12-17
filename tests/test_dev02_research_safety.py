@@ -177,9 +177,9 @@ def test_import_only_writes_under_storage_root(tmp_path: Path) -> None:
         after_paths |= {p.relative_to(repo) for p in (repo / sub).rglob("*")}
 
     new_outside_storage = after_paths - before_paths
-    assert new_outside_storage == set(), (
-        f"Unexpected new files outside storage root: {new_outside_storage}"
-    )
+    assert (
+        new_outside_storage == set()
+    ), f"Unexpected new files outside storage root: {new_outside_storage}"
 
 
 def test_manifest_research_safety_always_set() -> None:
@@ -254,8 +254,7 @@ def test_audit_mirrors_in_manifest(tmp_path: Path) -> None:
 
     df = pd.read_csv(src)
     expected_missing = {
-        str(r["column"]): float(r["missing_rate"])
-        for _, r in missing_profile(df).iterrows()
+        str(r["column"]): float(r["missing_rate"]) for _, r in missing_profile(df).iterrows()
     }
     assert res.manifest.missing_summary == expected_missing
 

@@ -15,7 +15,6 @@ from customer_segmentation.prototype.evaluation.manifest import (
     EvaluationMetricEntry,
     EvaluationMetricsResult,
     EvaluationValidationReport,
-    InputIdentityBlock,
     ResearchSafetyBlock,
     ValidationCheck,
     build_evaluation_manifest,
@@ -31,11 +30,9 @@ from customer_segmentation.prototype.evaluation.manifest import (
     write_evaluation_manifest,
 )
 from customer_segmentation.prototype.evaluation.scope import (
-    METRIC_NAMES,
     MetricReason,
     MetricStatus,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -225,9 +222,7 @@ class TestEvaluationMetricEntry:
 
     def test_dbscan_noise_excluded_valid_value(self) -> None:
         """DBSCAN_NOISE_EXCLUDED is an audit annotation, not failure."""
-        e = make_valid_entry(
-            "silhouette", 0.5, reason=MetricReason.DBSCAN_NOISE_EXCLUDED.value
-        )
+        e = make_valid_entry("silhouette", 0.5, reason=MetricReason.DBSCAN_NOISE_EXCLUDED.value)
         assert e.reason == MetricReason.DBSCAN_NOISE_EXCLUDED.value
         assert e.status == MetricStatus.VALID_VALUE.value
 
@@ -391,9 +386,7 @@ class TestBuildEvaluationManifest:
         assert m.research_safety.appeared_in_research_evidence is False
         assert m.noise_count is None  # non-density algorithm
 
-    def test_density_based_requires_noise_count(
-        self, env_block, validation_report
-    ) -> None:
+    def test_density_based_requires_noise_count(self, env_block, validation_report) -> None:
         with pytest.raises(EvaluationManifestError):
             build_evaluation_manifest(
                 evaluation_id="ev_" + "a" * 24,
@@ -427,9 +420,7 @@ class TestBuildEvaluationManifest:
                 readonly_paths=["data/raw/primary"],
             )
 
-    def test_density_based_with_noise_count_ok(
-        self, env_block, validation_report
-    ) -> None:
+    def test_density_based_with_noise_count_ok(self, env_block, validation_report) -> None:
         m = build_evaluation_manifest(
             evaluation_id="ev_" + "a" * 24,
             clustering_id="cl_" + "a" * 24,
@@ -464,9 +455,7 @@ class TestBuildEvaluationManifest:
         assert m.noise_count == 50
         assert m.noise_ratio == 0.5
 
-    def test_non_density_with_noise_count_raises(
-        self, env_block, validation_report
-    ) -> None:
+    def test_non_density_with_noise_count_raises(self, env_block, validation_report) -> None:
         with pytest.raises(EvaluationManifestError):
             build_evaluation_manifest(
                 evaluation_id="ev_" + "a" * 24,
@@ -545,9 +534,7 @@ class TestBuildEvaluationManifest:
                 ),
             )
 
-    def test_rejects_used_greater_than_input(
-        self, env_block, validation_report
-    ) -> None:
+    def test_rejects_used_greater_than_input(self, env_block, validation_report) -> None:
         with pytest.raises(EvaluationManifestError):
             build_evaluation_manifest(
                 evaluation_id="ev_" + "a" * 24,
@@ -622,9 +609,7 @@ class TestBuildEvaluationManifest:
 
 
 class TestRoundTrip:
-    def _make_manifest(
-        self, env_block, validation_report
-    ) -> EvaluationManifest:
+    def _make_manifest(self, env_block, validation_report) -> EvaluationManifest:
         return build_evaluation_manifest(
             evaluation_id="ev_" + "a" * 24,
             clustering_id="cl_" + "a" * 24,
@@ -724,9 +709,7 @@ class TestRoundTrip:
         with pytest.raises(EvaluationManifestError):
             read_evaluation_manifest(path)
 
-    def test_round_trip_dbscan_manifest(
-        self, env_block, validation_report, tmp_path: Path
-    ) -> None:
+    def test_round_trip_dbscan_manifest(self, env_block, validation_report, tmp_path: Path) -> None:
         m = build_evaluation_manifest(
             evaluation_id="ev_" + "a" * 24,
             clustering_id="cl_" + "a" * 24,
@@ -806,9 +789,7 @@ class TestFieldClassification:
 
 
 class TestManifestToDict:
-    def test_json_serializable(
-        self, env_block, validation_report
-    ) -> None:
+    def test_json_serializable(self, env_block, validation_report) -> None:
         m = build_evaluation_manifest(
             evaluation_id="ev_" + "a" * 24,
             clustering_id="cl_" + "a" * 24,

@@ -63,8 +63,8 @@ from customer_segmentation.prototype.evaluation.scope import (
     METRIC_REASON_BY_STATUS,
     METRIC_STATUSES,
     MetricName,
-    MetricStatus,
     MetricReason,
+    MetricStatus,
 )
 
 __all__ = [
@@ -153,9 +153,7 @@ _STABLE_FIELDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-_RUNTIME_FIELDS: Final[frozenset[str]] = frozenset(
-    {"created_utc", "last_seen_utc", "environment"}
-)
+_RUNTIME_FIELDS: Final[frozenset[str]] = frozenset({"created_utc", "last_seen_utc", "environment"})
 
 
 def stable_field_names() -> frozenset[str]:
@@ -215,8 +213,7 @@ class ResearchSafetyBlock:
             )
         if self.scope != "EVALUATED_PROTOTYPE":
             raise EvaluationManifestError(
-                "research_safety.scope MUST be 'EVALUATED_PROTOTYPE'; "
-                f"got {self.scope!r}."
+                "research_safety.scope MUST be 'EVALUATED_PROTOTYPE'; " f"got {self.scope!r}."
             )
         if self.appeared_in_research_evidence is not False:
             raise EvaluationManifestError(
@@ -308,8 +305,7 @@ class EvaluationMetricEntry:
     def __post_init__(self) -> None:
         if self.metric_name not in {m.value for m in MetricName}:
             raise EvaluationManifestError(
-                f"metric_name {self.metric_name!r} is not in the closed set "
-                f"of MetricName."
+                f"metric_name {self.metric_name!r} is not in the closed set " f"of MetricName."
             )
         if self.status not in METRIC_STATUSES:
             raise EvaluationManifestError(
@@ -392,9 +388,7 @@ class EvaluationMetricsResult:
                     "is_diagnostic_only": e.is_diagnostic_only,
                     "lower_is_better": e.lower_is_better,
                     "computation_time_seconds": (
-                        e.computation_time_seconds
-                        if e.computation_time_seconds is not None
-                        else ""
+                        e.computation_time_seconds if e.computation_time_seconds is not None else ""
                     ),
                 }
             )
@@ -519,7 +513,9 @@ def _make_metric_entry(
     )
 
 
-def make_missing_entry(metric_name: str, reason: str = MetricReason.MANIFEST_MISSING.value) -> EvaluationMetricEntry:
+def make_missing_entry(
+    metric_name: str, reason: str = MetricReason.MANIFEST_MISSING.value
+) -> EvaluationMetricEntry:
     """Construct a ``MISSING / <reason>`` entry for one metric."""
     return _make_metric_entry(
         metric_name=metric_name,
@@ -686,10 +682,21 @@ def write_evaluation_manifest(manifest: EvaluationManifest, path: Path) -> None:
     path = Path(path)
     if not path.parent.exists():
         raise EvaluationManifestError(
-            f"Cannot write evaluation manifest to {path!s}: "
-            f"parent directory does not exist."
+            f"Cannot write evaluation manifest to {path!s}: " f"parent directory does not exist."
         )
     payload = manifest_to_dict(manifest)
+    # Persist the two derived canonical keys so the idempotency lookup
+    # (storage.find_existing_evaluation) can read them back without
+    # re-deriving. These are pure functions of fields already in the
+    # payload (noise_policy_used, metric_set) and do not change the
+    # evaluation_id. They are also what legacy manifests lack, hence
+    # the backward-compatible reader in storage.py.
+    from customer_segmentation.prototype.evaluation.storage import (
+        compute_metric_set_hash,
+    )
+
+    payload.setdefault("noise_policy", payload["noise_policy_used"])
+    payload.setdefault("metric_set_hash", compute_metric_set_hash(payload["metric_set"]))
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
         with tmp.open("w", encoding="utf-8") as fh:
@@ -717,8 +724,7 @@ def read_evaluation_manifest(path: Path) -> EvaluationManifest:
         ) from exc
     if not isinstance(data, dict):
         raise EvaluationManifestError(
-            f"Manifest at {path!s} must be a JSON object; "
-            f"got {type(data).__name__}."
+            f"Manifest at {path!s} must be a JSON object; " f"got {type(data).__name__}."
         )
     return _dict_to_manifest(data)
 
@@ -760,9 +766,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> EvaluationManifest:
     )
     for key in required:
         if key not in data:
-            raise EvaluationManifestError(
-                f"Manifest is missing required field: {key!r}."
-            )
+            raise EvaluationManifestError(f"Manifest is missing required field: {key!r}.")
 
     # Research safety.
     rs_raw = data["research_safety"]
@@ -770,9 +774,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> EvaluationManifest:
         automatically_promoted_to_research=bool(rs_raw["automatically_promoted_to_research"]),
         scope=str(rs_raw["scope"]),
         appeared_in_research_evidence=bool(rs_raw["appeared_in_research_evidence"]),
-        read_only_paths_unmodified=[
-            str(p) for p in rs_raw.get("read_only_paths_unmodified", [])
-        ],
+        read_only_paths_unmodified=[str(p) for p in rs_raw.get("read_only_paths_unmodified", [])],
     )
 
     # Environment.
@@ -807,9 +809,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> EvaluationManifest:
     # Metrics.
     metrics_raw = data["metrics"]
     if not isinstance(metrics_raw, dict):
-        raise EvaluationManifestError(
-            f"metrics must be a dict; got {type(metrics_raw).__name__}."
-        )
+        raise EvaluationManifestError(f"metrics must be a dict; got {type(metrics_raw).__name__}.")
     entries_raw = metrics_raw.get("entries", metrics_raw)
     if not isinstance(entries_raw, dict):
         raise EvaluationManifestError(
@@ -846,16 +846,8 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> EvaluationManifest:
         n_samples_input=int(data["n_samples_input"]),
         n_samples_used_for_compute=int(data["n_samples_used_for_compute"]),
         n_clusters_realized=int(data["n_clusters_realized"]),
-        noise_count=(
-            int(data["noise_count"])
-            if data.get("noise_count") is not None
-            else None
-        ),
-        noise_ratio=(
-            float(data["noise_ratio"])
-            if data.get("noise_ratio") is not None
-            else None
-        ),
+        noise_count=(int(data["noise_count"]) if data.get("noise_count") is not None else None),
+        noise_ratio=(float(data["noise_ratio"]) if data.get("noise_ratio") is not None else None),
         environment=environment,
         config_sha256=str(data["config_sha256"]),
         created_utc=str(data["created_utc"]),
@@ -883,9 +875,7 @@ def _dict_to_metric_entry(name: str, raw: Mapping[str, Any]) -> EvaluationMetric
             )
     return _make_metric_entry(
         metric_name=name,
-        value=(
-            float(raw["value"]) if raw["value"] is not None else None
-        ),
+        value=(float(raw["value"]) if raw["value"] is not None else None),
         status=str(raw["status"]),
         reason=str(raw["reason"]),
         computation_time_seconds=(
