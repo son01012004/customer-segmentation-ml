@@ -28,36 +28,31 @@ Hard constraints (AGENTS.md §2):
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Mapping
 
 import pandas as pd
 
 from customer_segmentation.evaluation.eva02.comparison import (
-    compare_by_algorithm,
-    compare_by_hyperparameter,
-    compare_by_k,
-    compare_by_preprocessing,
     DEFAULT_RANK_WITHIN_BY_EXPERIMENT,
-    metric_ranking_per_metric,
+    compare_by_hyperparameter,
+)
+from customer_segmentation.evaluation.eva02.metrics import (
+    METRIC_COLUMNS,
+    METRIC_DIRECTIONS,
+    extract_metric_vector,
+    summarise_metric,
 )
 from customer_segmentation.evaluation.eva02.quality import (
     RANK_TOLERANCE_NOTE,
     cross_metric_conflicts,
-    dbscan_noise_summary,
     dataset_quality_overview,
+    dbscan_noise_summary,
     default_conflict_group_cols,
     quality_by_algorithm,
     quality_by_algorithm_and_k,
     quality_by_k,
     quality_by_preprocessing,
-)
-from customer_segmentation.evaluation.eva02.metrics import (
-    METRIC_COLUMNS,
-    METRIC_DIRECTIONS,
-    RUNTIME_COLUMN,
-    extract_metric_vector,
-    summarise_metric,
 )
 from customer_segmentation.evaluation.experiment_results.schema import MISSING
 
@@ -139,9 +134,7 @@ def _section_provenance(overview: Mapping[str, object]) -> str:
         "- Rows with all four primary metrics populated (Silhouette, "
         f"DBI, CH, WCSS): **{overview['n_rows_with_all_metrics']}**"
     )
-    parts.append(
-        f"- Distinct algorithms: **{overview['n_unique_algorithms']}**"
-    )
+    parts.append(f"- Distinct algorithms: **{overview['n_unique_algorithms']}**")
     parts.append(
         f"- DBSCAN total noise customers (sum across rows): "
         f"**{overview['dbscan_total_noise_count']}**"
@@ -230,8 +223,7 @@ def _section_ranking_boundaries() -> str:
     parts.append("### Conflict / per-metric ranking group")
     parts.append("")
     parts.append(
-        "Default conflict-detection group: "
-        f"`{'`, `'.join(default_conflict_group_cols())}`."
+        "Default conflict-detection group: " f"`{'`, `'.join(default_conflict_group_cols())}`."
     )
     parts.append("")
     parts.append("Boundary rules:")
@@ -403,8 +395,7 @@ def _section_cross_metric(df: pd.DataFrame) -> str:
         parts.append("_No rows available._\n")
     else:
         flagged = conflicts.loc[
-            conflicts["conflict_with_secondary"]
-            | conflicts["conflict_with_tertiary"]
+            conflicts["conflict_with_secondary"] | conflicts["conflict_with_tertiary"]
         ]
         n_total = len(conflicts)
         n_flagged = len(flagged)

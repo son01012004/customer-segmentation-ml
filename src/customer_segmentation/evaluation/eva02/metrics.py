@@ -26,7 +26,7 @@ Direction convention
 from __future__ import annotations
 
 import math
-from typing import Iterable
+from collections.abc import Iterable
 
 import numpy as np
 import pandas as pd
@@ -230,9 +230,7 @@ def summarise_metrics_long(
                     "std": stats["std"],
                 }
             )
-    return pd.DataFrame(rows).sort_values(
-        ["source_experiment", "metric"]
-    ).reset_index(drop=True)
+    return pd.DataFrame(rows).sort_values(["source_experiment", "metric"]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
@@ -320,6 +318,8 @@ def metric_conflicts(
         "abs_diff_primary_secondary",
         "abs_diff_primary_tertiary",
     ]
-    return work.loc[:, keep_cols].sort_values(
-        ["source_experiment", "algorithm", "n_clusters"]
-    ).reset_index(drop=True)
+    return (
+        work.loc[:, keep_cols]
+        .sort_values(["source_experiment", "algorithm", "n_clusters"])
+        .reset_index(drop=True)
+    )

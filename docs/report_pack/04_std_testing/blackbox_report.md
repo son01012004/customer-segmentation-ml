@@ -1,0 +1,166 @@
+# STD-02 · Báo cáo Kiểm thử Hộp đen (Black-box Testing)
+
+> **Dự án:** Customer Segmentation ML · Phase C · STD
+> **Ngày lập:** 2026-12-17 · **Nguồn:** `tests/backend/test_blackbox_edge_cases.py` (44 test trong `tests/backend`), `docs/testing/test_report.md`
+
+---
+
+## 1. Kiểm thử hộp đen là gì và tại sao dùng ở đây
+
+**Bản chất.** Kiểm thử hộp đen (*behavioral / specification-based testing*) coi hệ thống như một hộp kín: người kiểm thử **chỉ** dùng giao diện công khai (HTTP endpoints `/api/...`) và **không** đọc mã nguồn bên trong để thiết kế test. Test được suy ra từ **đặc tả** (SRS, hợp đồng API), từ **kinh nghiệm lỗi** (dữ liệu bẩn, tấn công), và từ **mô hình đầu vào** (phân lớp tương đương).
+
+**Tại sao bắt buộc với hệ này?** API FastAPI là *hợp đồng* giữa web tier và cả thế giới bên ngoài (dashboard, script benchmark, scheduler). Hộp đen kiểm đúng điều mà người dùng và hệ thống khác quan tâm: **mã HTTP, dữ liệu trả về, ranh giới quyền, tính bền với đầu vào xấu** — độc lập với cách cài đặt bên trong. Nó cũng là lớp bù đắp cho phần "nhánh lỗi hiếm" mà hộp trắng để thiếu.
+
+**Không cần biết bên trong, chỉ cần biết:** đầu vào hợp lệ/không hợp lệ trông thế nào, và hệ thống *phải* phản ứng ra sao theo đặc tả.
+
+---
+
+## 2. Kỹ thuật thiết kế test case
+
+### 2.1 Phân lớp tương đương (Equivalence Partitioning)
+
+Chia miền đầu vào thành các lớp mà *theo đặc tả* hệ thống xử lý giống nhau; chỉ cần 1 đại diện mỗi lớp.
+
+| Biến đầu vào | Lớp hợp lệ | Lớp không hợp lệ |
+| --- | --- | --- |
+| File upload | CSV/XLSX/Parquet đọc được, có cột nhận diện | Rỗng · sai định dạng (`.txt`) · hỏng (parquet giả) · thiếu cột bắt buộc |
+| `column_mapping` | JSON hợp lệ trỏ cột tồn tại | JSON sai cú pháp · trỏ cột không tồn tại |
+| Token | Hợp lệ, chưa hết hạn, user tồn tại | Giả mạo (sai chữ ký) · hết hạn · user đã xoá · thiếu |
+| Vai trò | `admin` (ghi+đọc) | `marketer` (chỉ đọc) · anonymous |
+| Dữ liệu giao dịch | Sạch, có `CustomerID` | Có returns (qty<0), giá 0, `CustomerID` NA, thiếu hẳn cột |
+
+### 2.2 Phân tích giá trị biên (Boundary Value Analysis)
+
+Lỗi hay nằm ở **biên** giữa các lớp hơn là ở giữa lớp.
+
+| Biên | Giá trị thử |
+| --- | --- |
+| Kích thước file | 0 byte (rỗng) → 400; nhỏ hợp lệ → 200 |
+| Số cột nhận diện | 0 cột canonical → 400; đủ cột → 200 |
+| Token thời gian | `exp` = quá khứ (−5 phút) → 401; hợp lệ → 200 |
+| Số job đồng thời | 1 → 2 job song song không race |
+| Batch ingestion | nạp 1 lần → 1 batch; nạp lại y hệt → vẫn 1 batch (biên dedup) |
+
+### 2.3 Bảng quyết định RBAC (Decision Table)
+
+Điều kiện: *đã đăng nhập* × *vai trò* × *loại thao tác* (đọc / ghi).
+
+| Đăng nhập | Vai trò | Thao tác | Endpoint đại diện | Kỳ vọng |
+| --- | --- | --- | --- | --- |
+| Không | — | Đọc | `GET /api/datasets` | **401** |
+| Có (token giả) | — | Đọc | `GET /api/datasets` | **401** |
+| Có (hết hạn) | — | Đọc | `GET /api/datasets` | **401** |
+| Có | `marketer` | Đọc | `GET /api/datasets`, `/results`, `/jobs`, `/ingestion/status` | **200** |
+| Có | `marketer` | Ghi | `POST /upload` | **403** |
+| Có | `marketer` | Ghi | `DELETE /datasets/{id}` | **403** |
+| Có | `marketer` | Ghi | `POST /jobs/run` | **403** |
+| Có | `marketer` | Ghi | `POST /ingestion/schedule` | **403** |
+| Có | `admin` | Ghi | tất cả các trên | **200/202** |
+
+Quy tắc rút ra: **401 = chưa xác thực được danh tính; 403 = đã biết danh tính nhưng không đủ quyền.** Sự phân biệt này là chuẩn HTTP và được khẳng định bằng test.
+
+---
+
+## 3. Ma trận Test Cases đầy đủ
+
+Nhóm: **A**=Auth/RBAC · **U**=Upload/Schema · **D**=Dữ liệu bẩn/Idempotency · **C**=Concurrency · **E**=Error Handling.
+Cột *Thực tế* lấy từ assertion trong mã test (đã PASS trong 3,716 test).
+
+| ID | Nhóm | Đầu vào | Hành vi kỳ vọng | Kết quả thực tế | HTTP | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- |
+| BB-01 | U | File CSV rỗng (0 byte) | Báo "empty", không lưu | `detail` chứa "empty" | **400** | PASS |
+| BB-02 | U | File `.txt` | Báo định dạng không hỗ trợ | "unsupported file type" | **422** | PASS |
+| BB-03 | U | Parquet hỏng | Báo parse lỗi, server vẫn khoẻ | "failed to parse"; `/health`=200 | **422** | PASS |
+| BB-04 | U | `column_mapping = "{not-json"` | Từ chối mapping sai cú pháp | Validation error | **422** | PASS |
+| BB-05 | U | Mapping trỏ `CustomerID → does_not_exist` | Báo map thất bại | "schema mapping failed" | **400** | PASS |
+| BB-06 | U | Dataset `{foo, bar}` không có cột giao dịch | Không persist; danh sách rỗng | `GET /datasets` == `[]` | **400** | PASS |
+| BB-07 | U | Chỉ có `amount` (không price) | Suy ra `UnitPrice`, map qua alias | `mapping_source`=="alias" | **200** | PASS |
+| BB-08 | A | Token chữ ký sai | Từ chối | 401 | **401** | PASS |
+| BB-09 | A | Token hết hạn (−5 phút) | Từ chối | 401 | **401** | PASS |
+| BB-10 | A | Token của user đã xoá (`ghost`) | Từ chối | 401 | **401** | PASS |
+| BB-11 | A | `marketer` gọi 4 endpoint ghi | Tất cả bị chặn | `[403,403,403,403]` | **403** | PASS |
+| BB-12 | A | `marketer` gọi 4 endpoint đọc | Đều được đọc | tất cả 200 | **200** | PASS |
+| BB-13 | D | Dữ liệu bẩn: qty<0, giá 0, CustomerID NA | Job SUCCEEDED, metric hữu hạn | mọi float `isfinite`, có segments | **202→SUCCEEDED** | PASS |
+| BB-14 | D | Chạy 2 lần cùng dataset | 2 run độc lập, mỗi run 1 metric/thuật toán | `len(set(run_ids))==2`, `n==1`, 2 job | **202** | PASS |
+| BB-15 | D | Nạp ingestion 2 lần cùng file | Dedup SHA-256 | `batches == 1` cả hai lần | **200** | PASS |
+| BB-16 | E | Dataset thiếu hẳn `CustomerID` | Job FAILED với thông điệp rõ | error chứa "CustomerID" | **FAILED** | PASS |
+| BB-17 | C | 2 job đồng thời trên 2 dataset | Không race, mỗi job kết quả riêng | cả hai hoàn tất, không tráo kết quả | **202** | PASS |
+
+> Ghi chú ánh xạ: các test trong mã không đánh số `BB-xx` từng dòng; ID ở đây được gán theo thứ tự nhóm trong file để tham chiếu trong báo cáo. Nhóm "Advanced RBAC" trong mã ứng BB-08..BB-12, dữ liệu bẩn BB-13..BB-15, error BB-16, concurrency BB-17.
+
+### 3.1 Biểu đồ phân bố test case theo nhóm
+
+```mermaid
+pie title Phân bố 17 black-box cases theo nhóm
+    "Auth / RBAC" : 5
+    "Upload / Schema" : 7
+    "Dữ liệu bẩn / Idempotency" : 3
+    "Concurrency" : 1
+    "Error Handling" : 1
+```
+
+---
+
+## 4. Nhật ký lỗi (Bug Log)
+
+Ba lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã được sửa. BUG-01 và BUG-02 là lỗi **thật của hệ thống**, BUG-03 là lỗi **của test** (flake).
+
+### BUG-01 · File không map được schema vẫn được lưu (HTTP 200)
+
+| Trường | Nội dung |
+| --- | --- |
+| **Mô tả** | Khi upload một dataset có schema lạ (không nhận diện được cột canonical), API vẫn trả 200 và lưu dataset "rác" vào store. |
+| **Mức độ nghiêm trọng** | **Cao** — dữ liệu không dùng được lọt vào hệ thống, làm hỏng các job chạy sau và gây nhầm lẫn thống kê. |
+| **Cách tái hiện** | Upload CSV cột `{foo, bar}` qua `POST /api/datasets/upload` → quan sát 200 thay vì 400. |
+| **Nguyên nhân gốc** | `persist_dataset` gọi `SchemaMapper.map_dataframe(..., strict=False)`; ở chế độ lỏng, mapper bỏ qua cột thiếu thay vì báo lỗi. |
+| **Cách sửa** | Đổi sang `strict=True`; khi thiếu cột bắt buộc, API trả `400 schema mapping failed` kèm danh sách cột thiếu. |
+| **Test hồi quy** | BB-05, BB-06 (`test_mapping_to_unknown_column_returns_422`, `test_dataset_without_required_columns_is_rejected`) + unit SM-03. |
+| **Xác minh sau sửa** | Upload `{foo,bar}` → 400, `GET /datasets` rỗng. |
+
+### BUG-02 · Job crash với thông báo khó hiểu khi không có CustomerID
+
+| Trường | Nội dung |
+| --- | --- |
+| **Mô tả** | Dataset thiếu cột `CustomerID` làm job sập với lỗi `NaN` sâu trong bước transformation, thông báo không chỉ ra nguyên nhân. |
+| **Mức độ nghiêm trọng** | **Trung bình** — không mất dữ liệu nhưng trải nghiệm lỗi mơ hồ, khó debug cho người dùng. |
+| **Cách tái hiện** | Upload dataset đã drop `CustomerID` → `POST /jobs/run` → job FAILED với stack `NaN`. |
+| **Nguyên nhân gốc** | `run_benchmark` chạy trước khi kiểm tra khả năng quy gán khách hàng; quá trình group-by `CustomerID` sinh NA lan rộng. |
+| **Cách sửa** | Kiểm tra `CustomerID` thiếu/toàn NA **ở đầu** `build_result_payload`; báo lỗi rõ ràng, dừng sớm (fail-fast). |
+| **Test hồi quy** | BB-16 (`test_dataset_without_customer_id_fails_job_with_clear_error`) — assert error chứa "CustomerID". |
+
+### BUG-03 · E2E chờ badge `.job` bị unmount khi UI đã chuyển sang Results
+
+| Trường | Nội dung |
+| --- | --- |
+| **Mô tả** | Kịch bản Playwright chờ badge trạng thái job, nhưng khi job thành công UI tự nhảy sang tab Results và gỡ badge → test treo/timeout. |
+| **Mức độ nghiêm trọng** | **Thấp** — đây là *flake của test*, không phải lỗi ứng dụng. |
+| **Cách tái hiện** | Chạy E2E upload→run→chờ `.job` SUCCEEDED. |
+| **Nguyên nhân gốc** | Race giữa polling trạng thái và điều hướng tab: badge mất trước khi assertion kịp bắt. |
+| **Cách sửa** | Chờ **heading kết quả** đã render thay vì badge job (assert trên trạng thái bền của UI). |
+| **Test hồi quy** | `test_admin_flow` trong `tests/e2e/test_user_flows.py` (và script `capture_std_screenshots.py` Phase C chờ heading "Algorithm comparison"). |
+
+> **Bài học khoa học:** BUG-03 nhắc rằng "test đỏ" không luôn nghĩa "hệ thống sai". Phân biệt *lỗi sản phẩm* với *lỗi test* là một bước bắt buộc trước khi kết luận.
+
+---
+
+## 5. Tổng kết hộp đen
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Test case black-box đã chạy | 17 nhóm hành vi (44 test trong `tests/backend`) |
+| Kết quả | **Tất cả PASS** |
+| Mã HTTP được khẳng định | 200, 202, 400, 401, 403, 422 + trạng thái job SUCCEEDED/FAILED |
+| Lỗi thật phát hiện | **2** (BUG-01 Cao, BUG-02 Trung bình) — đã sửa |
+| Flake test | **1** (BUG-03) — đã sửa |
+| Lỗ hổng dữ liệu bẩn | Không còn: metric hữu hạn trên dữ liệu returns/giá 0/NA |
+| Race condition | Không phát hiện ở 2 job song song |
+
+**Kết luận:** API bền vững trước đầu vào xấu, phân quyền chặt (marketer không ghi được bất cứ đâu), xử lý lỗi nhất quán (400 vs 422 vs 401 vs 403 phân biệt đúng ngữ nghĩa), và idempotent khi chạy lại.
+
+---
+
+## 6. Lệnh tái lập
+
+```bash
+.venv/bin/python -m pytest tests/backend -q
+```

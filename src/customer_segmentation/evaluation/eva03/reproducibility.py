@@ -23,7 +23,7 @@ Hard constraints (AGENTS.md §2 / EPIC-08 boundary):
 from __future__ import annotations
 
 from collections.abc import Callable
-from statistics import mean, median, pstdev
+from statistics import median, pstdev
 from typing import Any
 
 import numpy as np
@@ -137,9 +137,7 @@ def analyze_block_r(
         runs = sorted(df_a["run_id"].unique().tolist())
         if len(runs) < 2:
             continue
-        series_list = [
-            _labels_series_for_run(df_a, run_id) for run_id in runs
-        ]
+        series_list = [_labels_series_for_run(df_a, run_id) for run_id in runs]
         if not all(s.index.equals(series_list[0].index) for s in series_list):
             common = series_list[0].index
             for s in series_list[1:]:
@@ -176,12 +174,8 @@ def analyze_block_r(
                         algorithm=algo,
                         run_id_a=runs[i],
                         run_id_b=runs[j],
-                        repeat_index_a=int(runs[i].split("-r")[-1])
-                        if "-r" in runs[i]
-                        else 0,
-                        repeat_index_b=int(runs[j].split("-r")[-1])
-                        if "-r" in runs[j]
-                        else 0,
+                        repeat_index_a=int(runs[i].split("-r")[-1]) if "-r" in runs[i] else 0,
+                        repeat_index_b=int(runs[j].split("-r")[-1]) if "-r" in runs[j] else 0,
                         ari=float(ari_grid[i, j]),
                         ami=float(ami_grid[i, j]),
                         nmi=float(nmi_grid[i, j]),
@@ -196,9 +190,7 @@ def analyze_block_r(
             ami=ami_grid.tolist(),
             nmi=nmi_grid.tolist(),
             off_diagonal_unique_count=(
-                int(np.unique(np.round(ari_grid[np.triu_indices(n, k=1)], 12)).size)
-                if n > 1
-                else 0
+                int(np.unique(np.round(ari_grid[np.triu_indices(n, k=1)], 12)).size) if n > 1 else 0
             ),
         )
         matrices.append(matrix)
@@ -219,9 +211,7 @@ def analyze_block_r(
             common = s_a.index.intersection(s_b.index)
             s_a = s_a.loc[common]
             s_b = s_b.loc[common]
-            exclude_noise = (
-                DBSCAN_NOISE_LABEL if matrix.algorithm == "dbscan" else None
-            )
+            exclude_noise = DBSCAN_NOISE_LABEL if matrix.algorithm == "dbscan" else None
             hungarians.append(
                 run_hungarian_for_pair(
                     matrix.algorithm,
@@ -243,9 +233,21 @@ def analyze_block_r(
             else np.array([], dtype=np.float64)
         )
         n = matrix.ari.__len__() if matrix.ari else 0
-        ari_off = np.asarray(matrix.ari, dtype=np.float64)[np.triu_indices(n, k=1)] if n > 1 else np.array([])
-        ami_off = np.asarray(matrix.ami, dtype=np.float64)[np.triu_indices(n, k=1)] if n > 1 else np.array([])
-        nmi_off = np.asarray(matrix.nmi, dtype=np.float64)[np.triu_indices(n, k=1)] if n > 1 else np.array([])
+        ari_off = (
+            np.asarray(matrix.ari, dtype=np.float64)[np.triu_indices(n, k=1)]
+            if n > 1
+            else np.array([])
+        )
+        ami_off = (
+            np.asarray(matrix.ami, dtype=np.float64)[np.triu_indices(n, k=1)]
+            if n > 1
+            else np.array([])
+        )
+        nmi_off = (
+            np.asarray(matrix.nmi, dtype=np.float64)[np.triu_indices(n, k=1)]
+            if n > 1
+            else np.array([])
+        )
         summary_rows.append(
             {
                 "algorithm": matrix.algorithm,

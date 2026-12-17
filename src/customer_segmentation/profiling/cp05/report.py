@@ -116,9 +116,7 @@ def build_cp05_markdown(ctx: Cp05ReportContext) -> str:
     n_ready_flag = sum(1 for d in defs if d.is_interpretation_ready)
 
     per_alg_df = _per_algorithm_summary(defs)
-    per_alg_md = (
-        _df_to_markdown(per_alg_df) if not per_alg_df.empty else "_Không có dữ liệu._"
-    )
+    per_alg_md = _df_to_markdown(per_alg_df) if not per_alg_df.empty else "_Không có dữ liệu._"
 
     # Final Definition table (top rows for readability).
     final_table_rows: list[dict] = []
@@ -142,9 +140,7 @@ def build_cp05_markdown(ctx: Cp05ReportContext) -> str:
         )
     final_table_df = pd.DataFrame(final_table_rows)
     final_table_md = (
-        _df_to_markdown(final_table_df)
-        if not final_table_df.empty
-        else "_Không có dữ liệu._"
+        _df_to_markdown(final_table_df) if not final_table_df.empty else "_Không có dữ liệu._"
     )
 
     lines: list[str] = []

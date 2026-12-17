@@ -1,0 +1,432 @@
+{
+  "stage": "ML-03",
+  "stage_version": "ML03-v1.0",
+  "stage_status": "TECHNICALLY_IMPLEMENTED",
+  "scope_boundaries": [
+    "Agglomerative (Hierarchical) clustering adapter implementation only.",
+    "Initial diagnostic runs with one (linkage, k) per run; not a controlled sweep.",
+    "Algorithm-specific diagnostics recorded (linkage, metric, n_merges, merge-distance summary, cluster sizes).",
+    "No algorithm comparison (EPIC-08).",
+    "No sweep over K / linkage / metric (EPIC-07).",
+    "No segment profiling / naming (EPIC-09).",
+    "FE-06 outputs are READ-ONLY.",
+    "Agglomerative clustering in n_clusters mode is deterministic; supports_random_state=False; no seed is consumed."
+  ],
+  "pending_review_notes": [
+    "Working default n_clusters=4 is WORKING_ASSUMPTION, not final approved.",
+    "Working default linkage='ward' is WORKING_ASSUMPTION; no claim of best linkage.",
+    "Working default metric='euclidean' is WORKING_ASSUMPTION; no claim of best metric.",
+    "Initial per-linkage diagnostics are NOT a controlled sweep; EPIC-07 owns that.",
+    "Dendrogram diagnostic data (children_, distances_) is captured in cluster_result.extra; an actual dendrogram visualisation is OUT OF SCOPE here."
+  ],
+  "assumptions": [
+    "AgglomerativeAdapter wraps sklearn.cluster.AgglomerativeClustering in n_clusters mode.",
+    "CustomerID lives in metadata, never in matrix.",
+    "Seed policy: framework.random_seed.default OR per-algorithm override OR --seed, but the seed is NOT consumed by the deterministic Agglomerative adapter.",
+    "compute_distances=True records max/min/median merge distance and a first/last-5 summary in cluster_result.extra; the full distances_ array is NOT serialised into the experiment log to keep log size manageable."
+  ],
+  "input": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/final_clustering_dataset.parquet",
+    "sha256": "ba54033e45525bf5123c2d9d3684b110676a84e81d4d505bb781a3be10980f9c",
+    "shape": [
+      4371,
+      14
+    ],
+    "feature_set": [
+      "Recency",
+      "Frequency",
+      "Monetary",
+      "TotalQuantity",
+      "AverageQuantity",
+      "BasketSize",
+      "TenureDays",
+      "PurchaseIntervalMean",
+      "PurchaseIntervalStd",
+      "ActiveDays",
+      "AverageInvoiceValue",
+      "ProductsPerInvoice",
+      "CancellationRate",
+      "ReturnRate"
+    ]
+  },
+  "metadata": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/customer_metadata.parquet",
+    "sha256": "c2a42b3c8b035dcf6a5af8e4b6afb6a444099e6ad0e12a271ea59d95c7382ad2",
+    "shape": [
+      4371,
+      1
+    ]
+  },
+  "config": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/configs/clustering.yaml",
+    "sha256": "7acbcddce99cac817324f6832dbc9d9d514a25cf9ed8c2134b594c73a0078660"
+  },
+  "primary_experiment": {
+    "experiment_id": "ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg",
+    "hyperparameters": {
+      "n_clusters": 4,
+      "linkage": "ward",
+      "metric": "euclidean",
+      "compute_distances": true
+    },
+    "status": "SUCCESS",
+    "n_clusters": 4,
+    "n_samples": 4371,
+    "execution_time": 0.6809902200002398,
+    "timestamp": "2026-09-21T04:30:26.184553+00:00",
+    "platform": {
+      "python": "3.14.4",
+      "system": "Linux",
+      "release": "7.0.0-31-generic",
+      "machine": "x86_64"
+    },
+    "library_versions": {
+      "numpy": "2.3.5",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "25.0.1"
+    },
+    "metrics_placeholder": {
+      "silhouette": null,
+      "davies_bouldin": null,
+      "calinski_harabasz": null,
+      "wcss": null,
+      "stability": null,
+      "runtime": null,
+      "extra": {}
+    },
+    "cluster_result_extra": {
+      "linkage": "ward",
+      "metric": "euclidean",
+      "compute_distances_used": true,
+      "n_leaves": 4371,
+      "n_merges": 4370,
+      "cluster_sizes": {
+        "0": 511,
+        "1": 155,
+        "2": 3040,
+        "3": 665
+      },
+      "max_merge_distance": 805.9027713163268,
+      "min_merge_distance": 0.0057495411035834105,
+      "median_merge_distance": 1.1520568931489268,
+      "merge_distances_summary": [
+        0.0057495411035834105,
+        0.009499250500887754,
+        0.04184063158219517,
+        0.04238838353680217,
+        0.04597178486759462,
+        "...",
+        217.52493544100673,
+        241.18222444534436,
+        308.9489054837391,
+        656.9772848974475,
+        805.9027713163268
+      ]
+    },
+    "supports_random_state": false,
+    "random_seed_used": null,
+    "random_seed_requested": 42,
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg.json"
+    }
+  },
+  "per_linkage_diagnostic": [
+    {
+      "experiment_id": "ML-03-Agglo-diag-k4-ward-euclidean-cd1-seedcfg",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "linkage": "ward",
+        "metric": "euclidean",
+        "compute_distances": true
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.6924464000003354,
+      "timestamp": "2026-09-21T04:30:26.898188+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "linkage": "ward",
+        "metric": "euclidean",
+        "compute_distances_used": true,
+        "n_leaves": 4371,
+        "n_merges": 4370,
+        "cluster_sizes": {
+          "0": 511,
+          "1": 155,
+          "2": 3040,
+          "3": 665
+        },
+        "max_merge_distance": 805.9027713163268,
+        "min_merge_distance": 0.0057495411035834105,
+        "median_merge_distance": 1.1520568931489268,
+        "merge_distances_summary": [
+          0.0057495411035834105,
+          0.009499250500887754,
+          0.04184063158219517,
+          0.04238838353680217,
+          0.04597178486759462,
+          "...",
+          217.52493544100673,
+          241.18222444534436,
+          308.9489054837391,
+          656.9772848974475,
+          805.9027713163268
+        ]
+      },
+      "supports_random_state": false,
+      "random_seed_used": null,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-diag-k4-ward-euclidean-cd1-seedcfg.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-diag-k4-ward-euclidean-cd1-seedcfg.json"
+      }
+    },
+    {
+      "experiment_id": "ML-03-Agglo-diag-k4-complete-euclidean-cd1-seedcfg",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "linkage": "complete",
+        "metric": "euclidean",
+        "compute_distances": true
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.6922042240003066,
+      "timestamp": "2026-09-21T04:30:27.610134+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "linkage": "complete",
+        "metric": "euclidean",
+        "compute_distances_used": true,
+        "n_leaves": 4371,
+        "n_merges": 4370,
+        "cluster_sizes": {
+          "0": 3894,
+          "1": 463,
+          "2": 13,
+          "3": 1
+        },
+        "max_merge_distance": 167.9849696396603,
+        "min_merge_distance": 0.0057495411035834105,
+        "median_merge_distance": 1.1150756382177134,
+        "merge_distances_summary": [
+          0.0057495411035834105,
+          0.009499250500887754,
+          0.04184063158219517,
+          0.04238838353680217,
+          0.04597178486759462,
+          "...",
+          65.84652235780585,
+          69.08749317295356,
+          101.00779762674655,
+          112.32123170671402,
+          167.9849696396603
+        ]
+      },
+      "supports_random_state": false,
+      "random_seed_used": null,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-diag-k4-complete-euclidean-cd1-seedcfg.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-diag-k4-complete-euclidean-cd1-seedcfg.json"
+      }
+    },
+    {
+      "experiment_id": "ML-03-Agglo-diag-k4-average-euclidean-cd1-seedcfg",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "linkage": "average",
+        "metric": "euclidean",
+        "compute_distances": true
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.7702122500004407,
+      "timestamp": "2026-09-21T04:30:28.400203+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "linkage": "average",
+        "metric": "euclidean",
+        "compute_distances_used": true,
+        "n_leaves": 4371,
+        "n_merges": 4370,
+        "cluster_sizes": {
+          "0": 4365,
+          "1": 1,
+          "2": 4,
+          "3": 1
+        },
+        "max_merge_distance": 88.21051112575961,
+        "min_merge_distance": 0.0057495411035834105,
+        "median_merge_distance": 1.0219045210550375,
+        "merge_distances_summary": [
+          0.0057495411035834105,
+          0.009499250500887754,
+          0.04184063158219517,
+          0.04238838353680217,
+          0.04597178486759462,
+          "...",
+          30.20896059150998,
+          35.157345557216864,
+          39.43190901559635,
+          70.42657234371502,
+          88.21051112575961
+        ]
+      },
+      "supports_random_state": false,
+      "random_seed_used": null,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-diag-k4-average-euclidean-cd1-seedcfg.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-diag-k4-average-euclidean-cd1-seedcfg.json"
+      }
+    },
+    {
+      "experiment_id": "ML-03-Agglo-diag-k4-single-euclidean-cd1-seedcfg",
+      "hyperparameters": {
+        "n_clusters": 4,
+        "linkage": "single",
+        "metric": "euclidean",
+        "compute_distances": true
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.15653286499946262,
+      "timestamp": "2026-09-21T04:30:28.580023+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "linkage": "single",
+        "metric": "euclidean",
+        "compute_distances_used": true,
+        "n_leaves": 4371,
+        "n_merges": 4370,
+        "cluster_sizes": {
+          "0": 4367,
+          "1": 2,
+          "2": 1,
+          "3": 1
+        },
+        "max_merge_distance": 59.51792134366865,
+        "min_merge_distance": 0.0057495411035834105,
+        "median_merge_distance": 0.851852612667485,
+        "merge_distances_summary": [
+          0.0057495411035834105,
+          0.009499250500887754,
+          0.04184063158219517,
+          0.04238838353680217,
+          0.04251868680979379,
+          "...",
+          16.73493948891703,
+          18.334100400555084,
+          18.681971718515342,
+          21.72694136393247,
+          59.51792134366865
+        ]
+      },
+      "supports_random_state": false,
+      "random_seed_used": null,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-diag-k4-single-euclidean-cd1-seedcfg.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-diag-k4-single-euclidean-cd1-seedcfg.json"
+      }
+    }
+  ],
+  "artifacts": {
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg.json"
+    }
+  }
+}

@@ -135,9 +135,7 @@ def load_customer_metadata(path: Path | str) -> pd.DataFrame:
     return pd.read_parquet(Path(path))
 
 
-def _labels_series_for_run(
-    labels_df: pd.DataFrame, run_id: str
-) -> pd.Series:
+def _labels_series_for_run(labels_df: pd.DataFrame, run_id: str) -> pd.Series:
     """Return the cluster_label series for one run_id (index=CustomerID)."""
     sub = labels_df.loc[labels_df["run_id"] == run_id, ["CustomerID", "cluster_label"]]
     return sub.set_index("CustomerID")["cluster_label"]
@@ -172,9 +170,7 @@ def extract_block_r_pairwise_compare(
     for algo, df_a in sub.groupby("algorithm", sort=True):
         runs = sorted(df_a["run_id"].unique().tolist())
         # Collect (CustomerID -> cluster_label) per run, on the SAME row order.
-        series_list: list[pd.Series] = [
-            _labels_series_for_run(df_a, run_id) for run_id in runs
-        ]
+        series_list: list[pd.Series] = [_labels_series_for_run(df_a, run_id) for run_id in runs]
         # Align on CustomerID; drop missing
         all_idx = series_list[0].index
         if not all(s.index.equals(all_idx) for s in series_list):
@@ -256,15 +252,12 @@ def build_block_s_pairwise_table(
     matrices: list[PairwiseMatrix] = []
     sub = labels_df.loc[labels_df["block"] == "S"]
     for algo, df_a in sub.groupby("algorithm", sort=True):
-        runs_by_seed = (
-            df_a.drop_duplicates(subset=["seed", "repeat_index"])
-            .sort_values(["seed", "repeat_index"])
+        runs_by_seed = df_a.drop_duplicates(subset=["seed", "repeat_index"]).sort_values(
+            ["seed", "repeat_index"]
         )
         runs = runs_by_seed["run_id"].tolist()
-        seeds = [int(s) for s in runs_by_seed["seed"].tolist()]
-        series_list = [
-            _labels_series_for_run(df_a, run_id) for run_id in runs
-        ]
+        [int(s) for s in runs_by_seed["seed"].tolist()]
+        series_list = [_labels_series_for_run(df_a, run_id) for run_id in runs]
         if not all(s.index.equals(series_list[0].index) for s in series_list):
             common = series_list[0].index
             for s in series_list[1:]:
@@ -277,9 +270,7 @@ def build_block_s_pairwise_table(
         nmi_grid = np.ones((n, n), dtype=np.float64)
         for i in range(n):
             for j in range(i + 1, n):
-                res = label_compare_fn(
-                    series_list[i].to_numpy(), series_list[j].to_numpy()
-                )
+                res = label_compare_fn(series_list[i].to_numpy(), series_list[j].to_numpy())
                 ari_grid[i, j] = res["ari"]
                 ami_grid[i, j] = res["ami"]
                 nmi_grid[i, j] = res["nmi"]
@@ -326,17 +317,21 @@ def build_block_n_pairwise_table(
                 return (0.0, -1.0)
             return (sigma, pseed)
 
+        # INVARIANT: Each run_id in an EXP-05 labels artifact has one row
+        # per (run, CustomerID). Deduplicate runs by run_id BEFORE building
+        # the pairwise grid; otherwise the grid dimensions reflect the
+        # number of customer-rows (incorrect) instead of the number of
+        # unique runs.
         df_sorted = df_a.assign(_sort_key=df_a.apply(sort_key, axis=1))
         df_sorted = df_sorted.sort_values("_sort_key")
-        runs = df_sorted["run_id"].tolist()
+        runs_df = df_sorted.drop_duplicates(subset=["run_id"], keep="first")
+        runs = runs_df["run_id"].tolist()
         sigmas: list[float] = []
         pseeds: list[float] = []
-        for _, r in df_sorted.iterrows():
+        for _, r in runs_df.iterrows():
             sigmas.append(float(r.get("sigma") or 0.0))
             pseeds.append(float(r.get("perturbation_seed") or -1.0))
-        series_list = [
-            _labels_series_for_run(df_sorted, run_id) for run_id in runs
-        ]
+        series_list = [_labels_series_for_run(runs_df, run_id) for run_id in runs]
         if not all(s.index.equals(series_list[0].index) for s in series_list):
             common = series_list[0].index
             for s in series_list[1:]:
@@ -349,9 +344,7 @@ def build_block_n_pairwise_table(
         nmi_grid = np.ones((n, n), dtype=np.float64)
         for i in range(n):
             for j in range(i + 1, n):
-                res = label_compare_fn(
-                    series_list[i].to_numpy(), series_list[j].to_numpy()
-                )
+                res = label_compare_fn(series_list[i].to_numpy(), series_list[j].to_numpy())
                 ari_grid[i, j] = res["ari"]
                 ami_grid[i, j] = res["ami"]
                 nmi_grid[i, j] = res["nmi"]
@@ -426,9 +419,11 @@ def exp01_reference_rows(
                 algorithm=algo,
                 customer_ids=sub["CustomerID"].astype("int64").tolist(),
                 cluster_labels=sub["ClusterLabel"].astype("int64").tolist(),
-                noise_mask=sub["IsNoise"].astype(bool).tolist()
-                if "IsNoise" in sub.columns
-                else [False] * len(sub),
+                noise_mask=(
+                    sub["IsNoise"].astype(bool).tolist()
+                    if "IsNoise" in sub.columns
+                    else [False] * len(sub)
+                ),
             )
         )
     return rows
@@ -459,79 +454,52 @@ def exp03_comparison_rows(
         rows.append(
             EXP03ComparisonRow(
                 algorithm=algo,
-                exp01_decision_status=(
-                    "SUCCESS" if exp01_row is not None else "MISSING"
-                ),
+                exp01_decision_status=("SUCCESS" if exp01_row is not None else "MISSING"),
                 exp01_n_clusters=(
                     int(exp01_row["n_clusters"])
-                    if exp01_row is not None
-                    and pd.notna(exp01_row.get("n_clusters"))
+                    if exp01_row is not None and pd.notna(exp01_row.get("n_clusters"))
                     else None
                 ),
                 exp01_silhouette=(
                     float(exp01_row["silhouette"])
-                    if exp01_row is not None
-                    and pd.notna(exp01_row.get("silhouette"))
+                    if exp01_row is not None and pd.notna(exp01_row.get("silhouette"))
                     else None
                 ),
                 exp01_davies_bouldin=(
                     float(exp01_row["davies_bouldin"])
-                    if exp01_row is not None
-                    and pd.notna(exp01_row.get("davies_bouldin"))
+                    if exp01_row is not None and pd.notna(exp01_row.get("davies_bouldin"))
                     else None
                 ),
                 exp01_calinski_harabasz=(
                     float(exp01_row["calinski_harabasz"])
-                    if exp01_row is not None
-                    and pd.notna(exp01_row.get("calinski_harabasz"))
+                    if exp01_row is not None and pd.notna(exp01_row.get("calinski_harabasz"))
                     else None
                 ),
                 exp01_wcss=(
                     float(exp01_row["wcss"])
-                    if exp01_row is not None
-                    and pd.notna(exp01_row.get("wcss"))
+                    if exp01_row is not None and pd.notna(exp01_row.get("wcss"))
                     else None
                 ),
                 exp03_decision_status=str(r.get("decision_status", "MISSING")),
                 exp03_experiment_id=str(r.get("experiment_id", "MISSING")),
                 exp03_stage=str(r.get("stage", "MISSING")),
                 exp03_hyperparameters=str(r.get("hyperparameters", "{}")),
-                exp03_n_clusters=(
-                    int(r["n_clusters"])
-                    if pd.notna(r.get("n_clusters"))
-                    else None
-                ),
+                exp03_n_clusters=(int(r["n_clusters"]) if pd.notna(r.get("n_clusters")) else None),
                 exp03_silhouette=(
-                    float(r["silhouette"])
-                    if pd.notna(r.get("silhouette"))
-                    else None
+                    float(r["silhouette"]) if pd.notna(r.get("silhouette")) else None
                 ),
                 exp03_davies_bouldin=(
-                    float(r["davies_bouldin"])
-                    if pd.notna(r.get("davies_bouldin"))
-                    else None
+                    float(r["davies_bouldin"]) if pd.notna(r.get("davies_bouldin")) else None
                 ),
                 exp03_calinski_harabasz=(
-                    float(r["calinski_harabasz"])
-                    if pd.notna(r.get("calinski_harabasz"))
-                    else None
+                    float(r["calinski_harabasz"]) if pd.notna(r.get("calinski_harabasz")) else None
                 ),
-                exp03_wcss=(
-                    float(r["wcss"]) if pd.notna(r.get("wcss")) else None
-                ),
+                exp03_wcss=(float(r["wcss"]) if pd.notna(r.get("wcss")) else None),
                 exp03_sweep_parameter=str(r.get("sweep_parameter", "MISSING")),
                 exp03_sweep_value=_maybe_str(r.get("sweep_value")),
-                exp03_baseline_k=(
-                    int(r["baseline_k"])
-                    if pd.notna(r.get("baseline_k"))
-                    else None
-                ),
-                exp03_primary_criterion=str(
-                    r.get("primary_criterion", "MISSING")
-                ),
-                exp03_selection_evidence_note=str(
-                    r.get("selection_evidence_note", "")
-                ),
+                exp03_baseline_k=(int(r["baseline_k"]) if pd.notna(r.get("baseline_k")) else None),
+                exp03_primary_criterion=str(r.get("primary_criterion", "MISSING")),
+                exp03_selection_evidence_note=str(r.get("selection_evidence_note", "")),
                 source_evidence="METRIC_BASED_ONLY",
             )
         )

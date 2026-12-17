@@ -1,0 +1,14 @@
+# Build context is the repository root (needed for src/, backend/, pyproject).
+# Keep large research artefacts out of the image.
+.git
+.venv
+node_modules
+frontend/node_modules
+frontend/dist
+data
+reports
+docs
+tests
+**/__pycache__
+**/*.pyc
+backend/var

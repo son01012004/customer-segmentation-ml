@@ -96,9 +96,7 @@ def analyze_hyperparameter_stability(
             EXP03ComparisonRow(
                 algorithm=algo,
                 exp01_decision_status=(
-                    str(exp01_row.get("status", "SUCCESS"))
-                    if exp01_row is not None
-                    else "MISSING"
+                    str(exp01_row.get("status", "SUCCESS")) if exp01_row is not None else "MISSING"
                 ),
                 exp01_n_clusters=(
                     int(exp01_row["n_clusters"])
@@ -160,15 +158,11 @@ def analyze_hyperparameter_stability(
                     else None
                 ),
                 exp03_wcss=(
-                    float(r["wcss"])
-                    if "wcss" in r.index and pd.notna(r.get("wcss"))
-                    else None
+                    float(r["wcss"]) if "wcss" in r.index and pd.notna(r.get("wcss")) else None
                 ),
                 exp03_sweep_parameter=str(r.get("sweep_parameter") or "MISSING"),
                 exp03_sweep_value=(
-                    "MISSING"
-                    if pd.isna(r.get("sweep_value"))
-                    else str(r.get("sweep_value"))
+                    "MISSING" if pd.isna(r.get("sweep_value")) else str(r.get("sweep_value"))
                 ),
                 exp03_baseline_k=(
                     int(r["baseline_k"])

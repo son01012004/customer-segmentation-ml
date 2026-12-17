@@ -28,6 +28,14 @@ Submodules
     Top-level orchestration.
 """
 
+from customer_segmentation.profiling.cp01.distribution import (
+    DistributionIndicators,
+    compute_distribution_indicators,
+)
+from customer_segmentation.profiling.cp01.provenance import (
+    AnalysisUnit,
+    build_analysis_units,
+)
 from customer_segmentation.profiling.cp01.runner import (
     Cp01Runner,
     run_cp01,
@@ -37,14 +45,6 @@ from customer_segmentation.profiling.cp01.size_analysis import (
     NoiseRow,
     compute_cluster_size_table,
     compute_noise_summary,
-)
-from customer_segmentation.profiling.cp01.distribution import (
-    DistributionIndicators,
-    compute_distribution_indicators,
-)
-from customer_segmentation.profiling.cp01.provenance import (
-    AnalysisUnit,
-    build_analysis_units,
 )
 
 __all__ = [

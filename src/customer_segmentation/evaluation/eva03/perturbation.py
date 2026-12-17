@@ -56,9 +56,7 @@ def _series_for(df_alg: pd.DataFrame, run_id: str) -> pd.Series:
     return _labels_series_for_run(df_alg, run_id)
 
 
-def _compute_pair(
-    compare: Callable, a: np.ndarray, b: np.ndarray
-) -> dict[str, float]:
+def _compute_pair(compare: Callable, a: np.ndarray, b: np.ndarray) -> dict[str, float]:
     return compare(a, b)
 
 
@@ -114,6 +112,7 @@ def analyze_block_n(
     cluster_size_records: list[dict[str, Any]] = []
 
     for algo, df_a in sub.groupby("algorithm", sort=True):
+
         def sort_key(row: pd.Series) -> tuple[float, float]:
             sigma = float(row.get("sigma") or 0.0)
             pseed = float(row.get("perturbation_seed") or -1.0)
@@ -121,19 +120,22 @@ def analyze_block_n(
                 return (0.0, -1.0)
             return (sigma, pseed)
 
-        df_sorted = df_a.assign(_sort=df_a.apply(sort_key, axis=1)).sort_values("_sort")
-        runs = df_sorted["run_id"].tolist()
+        # INVARIANT: Each run_id in an EXP-05 labels artifact has one row
+        # per (run, CustomerID). To avoid customer-row expansion, we MUST
+        # deduplicate runs by run_id BEFORE building the pairwise grid.
+        # Sort order: sigma=0 first, then (sigma, perturbation_seed) ascending.
+        sort_df = df_a.assign(_sort=df_a.apply(sort_key, axis=1)).sort_values("_sort")
+        runs_df = sort_df.drop_duplicates(subset=["run_id"], keep="first")
+        runs = runs_df["run_id"].tolist()
         sigmas: list[float] = []
         pseeds: list[float] = []
-        for _, r in df_sorted.iterrows():
+        for _, r in runs_df.iterrows():
             sigmas.append(float(r.get("sigma") or 0.0))
             pseeds.append(float(r.get("perturbation_seed") or -1.0))
         if len(runs) < 2:
             continue
 
-        series_list = [
-            _series_for(df_sorted, run_id) for run_id in runs
-        ]
+        series_list = [_series_for(runs_df, run_id) for run_id in runs]
         if not all(s.index.equals(series_list[0].index) for s in series_list):
             common = series_list[0].index
             for s in series_list[1:]:
@@ -146,9 +148,7 @@ def analyze_block_n(
         nmi_grid = np.ones((n, n), dtype=np.float64)
         for i in range(n):
             for j in range(i + 1, n):
-                res = _compute_pair(
-                    compare, series_list[i].to_numpy(), series_list[j].to_numpy()
-                )
+                res = _compute_pair(compare, series_list[i].to_numpy(), series_list[j].to_numpy())
                 ari_grid[i, j] = res["ari"]
                 ami_grid[i, j] = res["ami"]
                 nmi_grid[i, j] = res["nmi"]
@@ -162,12 +162,8 @@ def analyze_block_n(
                         "run_id_b": runs[j],
                         "sigma_a": sigmas[i],
                         "sigma_b": sigmas[j],
-                        "perturbation_seed_a": pseeds[i]
-                        if pseeds[i] >= 0
-                        else None,
-                        "perturbation_seed_b": pseeds[j]
-                        if pseeds[j] >= 0
-                        else None,
+                        "perturbation_seed_a": pseeds[i] if pseeds[i] >= 0 else None,
+                        "perturbation_seed_b": pseeds[j] if pseeds[j] >= 0 else None,
                         "ari": res["ari"],
                         "ami": res["ami"],
                         "nmi": res["nmi"],
@@ -194,9 +190,7 @@ def analyze_block_n(
         baseline_series = series_list[0] if sigmas[0] == 0.0 else None
         if baseline_run_id is not None:
             for j in range(1, n):
-                res = _compute_pair(
-                    compare, baseline_series.to_numpy(), series_list[j].to_numpy()
-                )
+                res = _compute_pair(compare, baseline_series.to_numpy(), series_list[j].to_numpy())
                 baseline_records.append(
                     {
                         "algorithm": algo,
@@ -204,9 +198,7 @@ def analyze_block_n(
                         "baseline_sigma": 0.0,
                         "target_run_id": runs[j],
                         "target_sigma": sigmas[j],
-                        "target_perturbation_seed": (
-                            pseeds[j] if pseeds[j] >= 0 else None
-                        ),
+                        "target_perturbation_seed": (pseeds[j] if pseeds[j] >= 0 else None),
                         "ari": res["ari"],
                         "ami": res["ami"],
                         "nmi": res["nmi"],
@@ -218,7 +210,7 @@ def analyze_block_n(
 
         # Cluster size variation per (algorithm, sigma).
         per_sigma_clusters: dict[float, dict[int, list[int]]] = {}
-        for run_id, sigma, series in zip(runs, sigmas, series_list):
+        for _run_id, sigma, series in zip(runs, sigmas, series_list, strict=False):
             counts = series.value_counts().to_dict()
             per_sigma_clusters.setdefault(sigma, {})
             for k, v in counts.items():
@@ -236,16 +228,14 @@ def analyze_block_n(
                         "customer_count_max": int(max(values)),
                         "customer_count_range": int(max(values) - min(values)),
                         "customer_count_mean": float(np.mean(values)),
-                        "customer_count_std": (
-                            float(pstdev(values)) if len(values) > 1 else 0.0
-                        ),
+                        "customer_count_std": (float(pstdev(values)) if len(values) > 1 else 0.0),
                     }
                 )
 
     baseline_df = pd.DataFrame(baseline_records)
     decision_status: dict[str, str] = {}
     sigma_zero_groups = baseline_df.groupby("algorithm") if not baseline_df.empty else []
-    for algo, df_alg in (sigma_zero_groups if not baseline_df.empty else []):
+    for algo, _df_alg in (sigma_zero_groups if not baseline_df.empty else []):
         # A baseline is "matched" if EVERY non-zero sigma row has ARI = 1 (ident)
         # AND/OR the sigma=0 row of this algorithm matches EXP-01 default.
         # The strict criteria: labels_identical=True for sigma=0 sanity row

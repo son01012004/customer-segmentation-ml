@@ -40,7 +40,6 @@ Hard constraints (AGENTS.md §2):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping
 
 import pandas as pd
 
@@ -88,9 +87,7 @@ def _normalise_labels(df: pd.DataFrame) -> pd.DataFrame:
         out = df.loc[:, ["CustomerID", "ClusterLabel"]].copy()
         out["IsNoise"] = out["ClusterLabel"] == -1
         return out
-    raise ValueError(
-        f"labels frame missing required columns CustomerID / ClusterLabel / IsNoise"
-    )
+    raise ValueError("labels frame missing required columns CustomerID / ClusterLabel / IsNoise")
 
 
 def compute_cluster_size_table(units: list[AnalysisUnit]) -> list[ClusterSizeRow]:
@@ -121,12 +118,12 @@ def compute_cluster_size_table(units: list[AnalysisUnit]) -> list[ClusterSizeRow
             largest = int(counts.max()) if not counts.empty else 1
         # One row per cluster including the noise "cluster" for DBSCAN
         for cl, sub in df.groupby("ClusterLabel", sort=True):
-            is_noise = bool((sub["ClusterLabel"] == -1).iloc[0] or
-                            sub["IsNoise"].astype(bool).all())
+            is_noise = bool(
+                (sub["ClusterLabel"] == -1).iloc[0] or sub["IsNoise"].astype(bool).all()
+            )
             n = int(sub["CustomerID"].nunique())
             pct_assigned = (
-                (n / n_assigned * 100.0) if n_assigned > 0 and not is_noise
-                else float("nan")
+                (n / n_assigned * 100.0) if n_assigned > 0 and not is_noise else float("nan")
             )
             pct_total = (n / n_total * 100.0) if n_total > 0 else 0.0
             rel = (n / largest) if largest > 0 else 0.0

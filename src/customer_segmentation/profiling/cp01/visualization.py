@@ -21,8 +21,8 @@ Hard constraints (AGENTS.md §2):
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Iterable, Sequence
 
 import matplotlib
 
@@ -81,8 +81,7 @@ def render_cluster_size_bar_chart(
     n_bars = n_segments + (1 if has_noise else 0)
     fig, ax = plt.subplots(figsize=(min(max(6, n_bars * 0.45), 18), 5.0))
     fig.suptitle(
-        f"CP-01 — Cluster size distribution\n"
-        f"{source_experiment} / {algorithm}",
+        f"CP-01 — Cluster size distribution\n" f"{source_experiment} / {algorithm}",
         fontsize=11,
     )
     bar_width = _bar_width(n_bars)
@@ -185,18 +184,12 @@ def render_pct_bar_chart(
         pcts = [r.pct_of_assigned for r in segments]
         if has_noise:
             n_total_assigned = sum(r.customer_count for r in segments)
-            noise_pct = (
-                (noise_row.noise_count / (noise_row.noise_count + n_total_assigned))
-                * 100.0
-            )
+            noise_pct = (noise_row.noise_count / (noise_row.noise_count + n_total_assigned)) * 100.0
     else:
         n_total = sum(r.customer_count for r in segments) + (
             noise_row.noise_count if has_noise else 0
         )
-        pcts = [
-            (r.customer_count / n_total * 100.0) if n_total > 0 else 0.0
-            for r in segments
-        ]
+        pcts = [(r.customer_count / n_total * 100.0) if n_total > 0 else 0.0 for r in segments]
         if has_noise:
             noise_pct = (noise_row.noise_count / n_total * 100.0) if n_total > 0 else 0.0
     x = list(range(n_segments))

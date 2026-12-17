@@ -24,8 +24,8 @@ Hard constraints (AGENTS.md §2):
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 import matplotlib
 
@@ -37,7 +37,6 @@ import pandas as pd  # noqa: E402
 
 from customer_segmentation.evaluation.eva02.metrics import (  # noqa: E402
     METRIC_COLUMNS,
-    extract_metric_vector,
 )
 
 __all__ = [
@@ -53,11 +52,11 @@ __all__ = [
 # Stable algorithm -> color mapping. This is the single source of truth
 # for cluster colors (per AGENTS.md §3). Do NOT redefine elsewhere.
 ALGORITHM_COLORS: dict[str, str] = {
-    "kmeans": "#1f77b4",          # blue
-    "agglomerative": "#ff7f0e",    # orange
-    "dbscan": "#2ca02c",           # green
-    "gmm": "#d62728",              # red
-    "fuzzy_cmeans": "#9467bd",     # purple
+    "kmeans": "#1f77b4",  # blue
+    "agglomerative": "#ff7f0e",  # orange
+    "dbscan": "#2ca02c",  # green
+    "gmm": "#d62728",  # red
+    "fuzzy_cmeans": "#9467bd",  # purple
 }
 
 
@@ -168,14 +167,11 @@ def plot_metric_vs_k(
             ax.set_xlabel("K (n_clusters) — K-bearing: requested; DBSCAN: realized")
             ax.set_ylabel(metric)
             ax.set_title(
-                f"{metric} vs K — {exp} "
-                f"(DBSCAN points are realized K, not requested K)"
+                f"{metric} vs K — {exp} " f"(DBSCAN points are realized K, not requested K)"
             )
             ax.grid(True, linestyle=":", alpha=0.5)
             ax.legend(loc="best", fontsize=8)
-            output_path = (
-                output_dir / f"eva02_{exp.lower()}_metric_{metric}_vs_k.png"
-            )
+            output_path = output_dir / f"eva02_{exp.lower()}_metric_{metric}_vs_k.png"
             _save_figure(fig, output_path)
             paths.append(output_path)
     return paths
@@ -203,8 +199,7 @@ def plot_metric_by_algorithm(
                 continue
             algos = sorted(work["algorithm"].dropna().astype(str).unique().tolist())
             data = [
-                work.loc[work["algorithm"] == a, metric].astype(float).to_numpy()
-                for a in algos
+                work.loc[work["algorithm"] == a, metric].astype(float).to_numpy() for a in algos
             ]
             fig, ax = plt.subplots(figsize=(7, 4))
             bp = ax.boxplot(
@@ -214,16 +209,14 @@ def plot_metric_by_algorithm(
                 showmeans=True,
                 meanline=True,
             )
-            for patch, algo in zip(bp["boxes"], algos):
+            for patch, algo in zip(bp["boxes"], algos, strict=False):
                 patch.set_facecolor(_algorithm_color(algo))
                 patch.set_alpha(0.6)
             ax.set_ylabel(metric)
             ax.set_title(f"{metric} by algorithm — {exp}")
             ax.grid(True, axis="y", linestyle=":", alpha=0.5)
             ax.tick_params(axis="x", labelrotation=30)
-            output_path = (
-                output_dir / f"eva02_{exp.lower()}_metric_{metric}_by_algorithm.png"
-            )
+            output_path = output_dir / f"eva02_{exp.lower()}_metric_{metric}_by_algorithm.png"
             _save_figure(fig, output_path)
             paths.append(output_path)
     return paths
@@ -335,9 +328,7 @@ def plot_metric_by_hyperparameter_family(
             if algo_sub.empty:
                 continue
             pivot = (
-                algo_sub.groupby("_hp_family")[metric]
-                .agg(["mean", "std", "count"])
-                .reset_index()
+                algo_sub.groupby("_hp_family")[metric].agg(["mean", "std", "count"]).reset_index()
             )
             pivot = pivot.sort_values("_hp_family")
             fig, ax = plt.subplots(figsize=(7, 4))
@@ -356,9 +347,7 @@ def plot_metric_by_hyperparameter_family(
             )
             ax.grid(True, axis="y", linestyle=":", alpha=0.5)
             ax.tick_params(axis="x", labelrotation=20)
-            output_path = (
-                output_dir / f"eva02_exp03_{algo}_{metric}_by_hp_family.png"
-            )
+            output_path = output_dir / f"eva02_exp03_{algo}_{metric}_by_hp_family.png"
             _save_figure(fig, output_path)
             paths.append(output_path)
     return paths

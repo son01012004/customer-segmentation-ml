@@ -19,7 +19,6 @@ Validates:
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pandas as pd
@@ -30,17 +29,13 @@ from customer_segmentation.profiling.cp01.distribution import (
 )
 from customer_segmentation.profiling.cp01.provenance import (
     ALGORITHMS,
-    AnalysisUnit,
     build_analysis_units,
 )
 from customer_segmentation.profiling.cp01.runner import run_cp01
 from customer_segmentation.profiling.cp01.size_analysis import (
-    ClusterSizeRow,
-    NoiseRow,
     compute_cluster_size_table,
     compute_noise_summary,
 )
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,6 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # --------------------------------------------------------------------
 # Provenance
 # --------------------------------------------------------------------
+
 
 class TestProvenance:
     def test_build_analysis_units_returns_one_unit_per_algorithm_per_condition(self):
@@ -104,6 +100,7 @@ class TestProvenance:
 # --------------------------------------------------------------------
 # Size analysis
 # --------------------------------------------------------------------
+
 
 class TestSizeAnalysis:
     def test_cluster_count_sums_match_denominator(self):
@@ -168,6 +165,7 @@ class TestSizeAnalysis:
 # Distribution indicators
 # --------------------------------------------------------------------
 
+
 class TestDistribution:
     def test_n_clusters_for_fixed_K(self):
         units = build_analysis_units(REPO_ROOT)
@@ -193,15 +191,19 @@ class TestDistribution:
         rows = compute_cluster_size_table(units)
         indicators = compute_distribution_indicators(rows)
         for ind in indicators:
-            assert abs(
-                ind.largest_to_smallest_ratio
-                - ind.largest_cluster_count / ind.smallest_cluster_count
-            ) < 0.001
+            assert (
+                abs(
+                    ind.largest_to_smallest_ratio
+                    - ind.largest_cluster_count / ind.smallest_cluster_count
+                )
+                < 0.001
+            )
 
 
 # --------------------------------------------------------------------
 # End-to-end runner
 # --------------------------------------------------------------------
+
 
 class TestRunner:
     @pytest.fixture
@@ -271,14 +273,15 @@ class TestMethodologyGate:
     @pytest.mark.parametrize("token", FORBIDDEN_TOKENS)
     def test_no_forbidden_tokens_in_outputs(self, cp01_run, token):
         report = Path(cp01_run["report_md"]).read_text(encoding="utf-8")
-        assert token.lower() not in report.lower(), (
-            f"forbidden token {token!r} appears in CP-01 report"
-        )
+        assert (
+            token.lower() not in report.lower()
+        ), f"forbidden token {token!r} appears in CP-01 report"
 
 
 # --------------------------------------------------------------------
 # Read-only against source artifacts
 # --------------------------------------------------------------------
+
 
 class TestReadOnly:
     def test_source_parquets_unchanged(self):
@@ -291,20 +294,12 @@ class TestReadOnly:
             return h.hexdigest()
 
         before = {
-            algo: sha(
-                REPO_ROOT
-                / "reports/exp01"
-                / f"cluster_labels_EXP-01-{algo}_rep4.parquet"
-            )
+            algo: sha(REPO_ROOT / "reports/exp01" / f"cluster_labels_EXP-01-{algo}_rep4.parquet")
             for algo in ALGORITHMS
         }
         run_cp01(repo_root=REPO_ROOT, output_dir=REPO_ROOT / "reports/profiling/cp01")
         after = {
-            algo: sha(
-                REPO_ROOT
-                / "reports/exp01"
-                / f"cluster_labels_EXP-01-{algo}_rep4.parquet"
-            )
+            algo: sha(REPO_ROOT / "reports/exp01" / f"cluster_labels_EXP-01-{algo}_rep4.parquet")
             for algo in ALGORITHMS
         }
         assert before == after
