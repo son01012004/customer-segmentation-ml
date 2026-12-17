@@ -1,0 +1,519 @@
+{
+  "stage": "ML-05",
+  "stage_version": "ML05-v1.0",
+  "stage_status": "TECHNICALLY_IMPLEMENTED",
+  "scope_boundaries": [
+    "GMM model-based clustering adapter implementation only.",
+    "Initial diagnostic runs with one (n_components, covariance_type, init_params) per run; not a controlled sweep.",
+    "GMM-specific diagnostics recorded (n_components, covariance_type, init_params, convergence, lower_bound, AIC, BIC, mixture weights, responsibility statistics).",
+    "Soft clustering output preserved via algorithm_output_*.parquet (CustomerID + Probability_k columns) and Probability_k columns in cluster_labels_*.parquet.",
+    "No algorithm comparison (EPIC-08).",
+    "No sweep over (n_components, covariance_type, init_params) (EPIC-07).",
+    "AIC / BIC / log-likelihood recorded as diagnostics only; no claim of 'best' configuration based on them.",
+    "No segment profiling / naming (EPIC-09).",
+    "FE-06 outputs are READ-ONLY.",
+    "GMM consumes random_state for EM initialisation; supports_random_state=True."
+  ],
+  "pending_review_notes": [
+    "Working default n_components=4 is WORKING_ASSUMPTION, not final approved.",
+    "Working default covariance_type='full' is WORKING_ASSUMPTION, not final approved.",
+    "Working default init_params='kmeans' is WORKING_ASSUMPTION, not final approved.",
+    "Working default tol=1e-3 / reg_covar=1e-6 / max_iter=100 / n_init=1 are WORKING_ASSUMPTION, not final approved.",
+    "Initial per-covariance-type diagnostics are NOT a controlled sweep; EPIC-07 owns that.",
+    "Soft clustering output (responsibility matrix) is preserved in algorithm_output_*.parquet and cluster_labels_*.parquet; EPIC-07/08/09 will consume it.",
+    "No claim of 'best n_components' / 'best covariance_type' / 'best init_params' / 'best algorithm' anywhere in this run."
+  ],
+  "assumptions": [
+    "GMMAdapter wraps sklearn.mixture.GaussianMixture with the (n_components, covariance_type, init_params, random_state, tol, reg_covar, max_iter, n_init) hyperparameters.",
+    "CustomerID lives in metadata, never in matrix.",
+    "Seed policy: framework.random_seed.default OR per-algorithm override OR --seed. The seed IS consumed by GMM for EM initialisation (supports_random_state=True).",
+    "Hard cluster label is derived as argmax over the responsibility matrix (sklearn GaussianMixture.predict uses posterior probabilities; we record both hard labels and the full responsibility matrix).",
+    "AIC / BIC are recorded as algorithm-specific diagnostics only; model-selection comparison is OUT OF SCOPE for ML-05.",
+    "Label permutation between components across runs is a known GMM property; reproducibility checks use responsibilities, mixture weights, lower_bound, AIC, BIC (NOT raw labels)."
+  ],
+  "input": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/final_clustering_dataset.parquet",
+    "sha256": "ba54033e45525bf5123c2d9d3684b110676a84e81d4d505bb781a3be10980f9c",
+    "shape": [
+      4371,
+      14
+    ],
+    "feature_set": [
+      "Recency",
+      "Frequency",
+      "Monetary",
+      "TotalQuantity",
+      "AverageQuantity",
+      "BasketSize",
+      "TenureDays",
+      "PurchaseIntervalMean",
+      "PurchaseIntervalStd",
+      "ActiveDays",
+      "AverageInvoiceValue",
+      "ProductsPerInvoice",
+      "CancellationRate",
+      "ReturnRate"
+    ]
+  },
+  "metadata": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/customer_metadata.parquet",
+    "sha256": "c2a42b3c8b035dcf6a5af8e4b6afb6a444099e6ad0e12a271ea59d95c7382ad2",
+    "shape": [
+      4371,
+      1
+    ]
+  },
+  "config": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/configs/clustering.yaml",
+    "sha256": "d5172c4640d7bc2cbbaa0bc22b9de9353c4e851bbf21dec2e801bf06951abd79"
+  },
+  "primary_experiment": {
+    "experiment_id": "ML-05-GMM-k4-full-kmeans-seed42",
+    "hyperparameters": {
+      "n_components": 4,
+      "covariance_type": "full",
+      "init_params": "kmeans",
+      "random_state": 42,
+      "tol": 0.001,
+      "reg_covar": 1e-06,
+      "max_iter": 100,
+      "n_init": 1
+    },
+    "status": "SUCCESS",
+    "n_clusters": 4,
+    "n_samples": 4371,
+    "execution_time": 0.656389012998261,
+    "timestamp": "2026-09-21T07:34:24.770400+00:00",
+    "platform": {
+      "python": "3.14.4",
+      "system": "Linux",
+      "release": "7.0.0-31-generic",
+      "machine": "x86_64"
+    },
+    "library_versions": {
+      "numpy": "2.3.5",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "25.0.1"
+    },
+    "metrics_placeholder": {
+      "silhouette": null,
+      "davies_bouldin": null,
+      "calinski_harabasz": null,
+      "wcss": null,
+      "stability": null,
+      "runtime": null,
+      "extra": {}
+    },
+    "cluster_result_extra": {
+      "n_components": 4,
+      "covariance_type": "full",
+      "init_params": "kmeans",
+      "random_state": 42,
+      "tol": 0.001,
+      "reg_covar": 1e-06,
+      "max_iter": 100,
+      "n_init": 1,
+      "converged": true,
+      "n_iter": 19,
+      "lower_bound": 12.288322787861416,
+      "aic": -106475.64599178896,
+      "bic": -103418.31013334943,
+      "mixture_weights": [
+        0.218431256123732,
+        0.4730409719362807,
+        0.05951109202755004,
+        0.24901667991243737
+      ],
+      "cluster_sizes": {
+        "0": 952,
+        "1": 2068,
+        "2": 255,
+        "3": 1096
+      },
+      "soft_probabilities_shape": [
+        4371,
+        4
+      ],
+      "soft_probabilities_row_sum_min": 0.9999999999999982,
+      "soft_probabilities_row_sum_max": 1.0000000000000018,
+      "responsibility_max_probability_min": 0.5005309319183494,
+      "responsibility_max_probability_max": 1.0,
+      "responsibility_max_probability_mean": 0.9891075772717711
+    },
+    "soft_probabilities_shape": [
+      4371,
+      4
+    ],
+    "supports_random_state": true,
+    "random_seed_used": 42,
+    "random_seed_requested": 42,
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-k4-full-kmeans-seed42.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-k4-full-kmeans-seed42.json",
+      "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-k4-full-kmeans-seed42.parquet"
+    }
+  },
+  "per_covariance_type_diagnostic": [
+    {
+      "experiment_id": "ML-05-GMM-diag-k4-full-kmeans-seed42",
+      "hyperparameters": {
+        "n_components": 4,
+        "covariance_type": "full",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.8794551209975907,
+      "timestamp": "2026-09-21T07:34:25.725587+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_components": 4,
+        "covariance_type": "full",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1,
+        "converged": true,
+        "n_iter": 19,
+        "lower_bound": 12.288322787861416,
+        "aic": -106475.64599178896,
+        "bic": -103418.31013334943,
+        "mixture_weights": [
+          0.218431256123732,
+          0.4730409719362807,
+          0.05951109202755004,
+          0.24901667991243737
+        ],
+        "cluster_sizes": {
+          "0": 952,
+          "1": 2068,
+          "2": 255,
+          "3": 1096
+        },
+        "soft_probabilities_shape": [
+          4371,
+          4
+        ],
+        "soft_probabilities_row_sum_min": 0.9999999999999982,
+        "soft_probabilities_row_sum_max": 1.0000000000000018,
+        "responsibility_max_probability_min": 0.5005309319183494,
+        "responsibility_max_probability_max": 1.0,
+        "responsibility_max_probability_mean": 0.9891075772717711
+      },
+      "soft_probabilities_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-diag-k4-full-kmeans-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-diag-k4-full-kmeans-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-diag-k4-full-kmeans-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-05-GMM-diag-k4-tied-kmeans-seed42",
+      "hyperparameters": {
+        "n_components": 4,
+        "covariance_type": "tied",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.26345978999961517,
+      "timestamp": "2026-09-21T07:34:26.042406+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_components": 4,
+        "covariance_type": "tied",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1,
+        "converged": true,
+        "n_iter": 5,
+        "lower_bound": -0.9737540629801039,
+        "aic": 8835.950336356507,
+        "bic": 9882.72085991409,
+        "mixture_weights": [
+          0.12017069562234331,
+          0.7189620248412225,
+          0.1189370588869374,
+          0.04193022064949678
+        ],
+        "cluster_sizes": {
+          "0": 510,
+          "1": 3170,
+          "2": 516,
+          "3": 175
+        },
+        "soft_probabilities_shape": [
+          4371,
+          4
+        ],
+        "soft_probabilities_row_sum_min": 0.9999999999999604,
+        "soft_probabilities_row_sum_max": 1.0000000000000244,
+        "responsibility_max_probability_min": 0.5009232991015891,
+        "responsibility_max_probability_max": 1.0,
+        "responsibility_max_probability_mean": 0.9568850506058519
+      },
+      "soft_probabilities_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-diag-k4-tied-kmeans-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-diag-k4-tied-kmeans-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-diag-k4-tied-kmeans-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-05-GMM-diag-k4-diag-kmeans-seed42",
+      "hyperparameters": {
+        "n_components": 4,
+        "covariance_type": "diag",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.061453952999727335,
+      "timestamp": "2026-09-21T07:34:26.157046+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_components": 4,
+        "covariance_type": "diag",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1,
+        "converged": true,
+        "n_iter": 18,
+        "lower_bound": -9.767059520285807,
+        "aic": 85608.64518691592,
+        "bic": 86342.66110282521,
+        "mixture_weights": [
+          0.2085097509203658,
+          0.46698557037907057,
+          0.06488223701434408,
+          0.25962244168621945
+        ],
+        "cluster_sizes": {
+          "0": 905,
+          "1": 2040,
+          "2": 281,
+          "3": 1145
+        },
+        "soft_probabilities_shape": [
+          4371,
+          4
+        ],
+        "soft_probabilities_row_sum_min": 0.9999999999999982,
+        "soft_probabilities_row_sum_max": 1.0000000000000033,
+        "responsibility_max_probability_min": 0.5066341706400768,
+        "responsibility_max_probability_max": 1.0,
+        "responsibility_max_probability_mean": 0.9847933820756939
+      },
+      "soft_probabilities_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-diag-k4-diag-kmeans-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-diag-k4-diag-kmeans-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-diag-k4-diag-kmeans-seed42.parquet"
+      }
+    },
+    {
+      "experiment_id": "ML-05-GMM-diag-k4-spherical-kmeans-seed42",
+      "hyperparameters": {
+        "n_components": 4,
+        "covariance_type": "spherical",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1
+      },
+      "status": "SUCCESS",
+      "n_clusters": 4,
+      "n_samples": 4371,
+      "execution_time": 0.07768530099929194,
+      "timestamp": "2026-09-21T07:34:26.281659+00:00",
+      "platform": {
+        "python": "3.14.4",
+        "system": "Linux",
+        "release": "7.0.0-31-generic",
+        "machine": "x86_64"
+      },
+      "library_versions": {
+        "numpy": "2.3.5",
+        "pandas": "3.0.6",
+        "scipy": "1.18.1",
+        "scikit-learn": "1.9.1",
+        "pyarrow": "25.0.1"
+      },
+      "metrics_placeholder": {
+        "silhouette": null,
+        "davies_bouldin": null,
+        "calinski_harabasz": null,
+        "wcss": null,
+        "stability": null,
+        "runtime": null,
+        "extra": {}
+      },
+      "cluster_result_extra": {
+        "n_components": 4,
+        "covariance_type": "spherical",
+        "init_params": "kmeans",
+        "random_state": 42,
+        "tol": 0.001,
+        "reg_covar": 1e-06,
+        "max_iter": 100,
+        "n_init": 1,
+        "converged": true,
+        "n_iter": 16,
+        "lower_bound": -23.645235013550387,
+        "aic": 206827.0599693242,
+        "bic": 207229.1730363006,
+        "mixture_weights": [
+          0.11504558501325134,
+          0.5745547098816585,
+          0.2192483074311534,
+          0.0911513976739369
+        ],
+        "cluster_sizes": {
+          "0": 500,
+          "1": 2511,
+          "2": 958,
+          "3": 402
+        },
+        "soft_probabilities_shape": [
+          4371,
+          4
+        ],
+        "soft_probabilities_row_sum_min": 0.9999999999999943,
+        "soft_probabilities_row_sum_max": 1.0000000000000047,
+        "responsibility_max_probability_min": 0.5037876895664198,
+        "responsibility_max_probability_max": 1.0,
+        "responsibility_max_probability_mean": 0.9948745214734144
+      },
+      "soft_probabilities_shape": [
+        4371,
+        4
+      ],
+      "supports_random_state": true,
+      "random_seed_used": 42,
+      "random_seed_requested": 42,
+      "artifact_paths": {
+        "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-diag-k4-spherical-kmeans-seed42.parquet",
+        "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-diag-k4-spherical-kmeans-seed42.json",
+        "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-diag-k4-spherical-kmeans-seed42.parquet"
+      }
+    }
+  ],
+  "artifacts": {
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-05-GMM-k4-full-kmeans-seed42.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-05-GMM-k4-full-kmeans-seed42.json",
+      "algorithm_output": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/algorithm_output_ML-05-GMM-k4-full-kmeans-seed42.parquet"
+    }
+  }
+}

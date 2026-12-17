@@ -94,6 +94,15 @@ logs/
 !/data/raw/.gitkeep
 !/data/raw/primary/.gitkeep
 !/data/raw/backup/.gitkeep
+# New external dataset folders: directory + placeholder only, data stays ignored.
+!/data/raw/olist/
+!/data/raw/rees46/
+!/data/raw/amazon/
+!/data/raw/synthetic_vn/
+!/data/raw/olist/.gitkeep
+!/data/raw/rees46/.gitkeep
+!/data/raw/amazon/.gitkeep
+!/data/raw/synthetic_vn/.gitkeep
 
 # data/interim
 /data/interim/**
@@ -109,6 +118,9 @@ logs/
 /data/external/**
 !/data/external/
 !/data/external/.gitkeep
+
+# data/prototype (DEV-02 — prototype dataset storage, scope=IMPORTED_PROTOTYPE)
+/data/prototype/**
 
 # Generated reports and figures
 /reports/**
@@ -127,6 +139,16 @@ logs/
 !/reports/evaluation/.gitkeep
 !/reports/figures/.gitkeep
 
+# Generated algorithm comparison artifacts (per AGENTS.md §2.12).
+# Source of truth: 9 PNGs are reproducible from
+# docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md +
+# the audit numbers in reports/{exp01,exp03,exp05}/*.csv. Therefore the
+# PNGs themselves are NOT committed. Only the .gitkeep is tracked so
+# the directory structure is preserved across clones.
+/reports/algorithm_comparison/**
+!/reports/algorithm_comparison/
+!/reports/algorithm_comparison/.gitkeep
+
 # Local caches
 .cache/
 .mypy_cache/
@@ -134,3 +156,19 @@ logs/
 .pyright/
 *.tmp
 *.bak
+# DEV-03 consistency test fixture (per docs/system/DEV-03_preprocessing.md §6.1.4):
+# A sample of Online Retail transactions used as input for
+# test_dev03_consistency.AC 38a (always run) + AC 38b (C7-dependent opt-in).
+# Manually regenerated from ``data/raw/primary/Online Retail.xlsx`` by the
+# developer following the plan. NOT committed because the data is derived
+# from the raw dataset (per AGENTS.md §2.12 spirit).
+# To regenerate, see ``docs/system/DEV-03_preprocessing.md`` §14.
+/tests/fixtures/consistency_input.csv
+!/tests/fixtures/
+!/tests/fixtures/.gitkeep
+
+# Information-system runtime data (uploaded datasets, jobs, results, ingestion lake)
+/backend/var/
+# Frontend build + dependencies
+/frontend/node_modules/
+/frontend/dist/

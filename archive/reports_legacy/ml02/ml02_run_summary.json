@@ -1,0 +1,121 @@
+{
+  "stage": "ML-02",
+  "stage_version": "ML02-v1.0",
+  "stage_status": "TECHNICALLY_IMPLEMENTED",
+  "scope_boundaries": [
+    "K-Means adapter implementation only.",
+    "Single initial diagnostic run with one (algorithm, K, seed).",
+    "Diagnostic WCSS recorded in cluster_result.extra; no formal metric.",
+    "No algorithm comparison (EPIC-08).",
+    "No K sweep (EPIC-07).",
+    "No segment profiling / naming (EPIC-09).",
+    "FE-06 outputs are READ-ONLY."
+  ],
+  "pending_review_notes": [
+    "Working default n_clusters=4 is WORKING_ASSUMPTION, not final approved.",
+    "Working init='k-means++' is WORKING_ASSUMPTION; no claim of best init.",
+    "Diagnostic WCSS is not a formal evaluation metric."
+  ],
+  "assumptions": [
+    "K-Means uses sklearn.cluster.KMeans with default tol=1e-4.",
+    "CustomerID lives in metadata, never in matrix.",
+    "Random seed policy: framework.random_seed.default OR per-algorithm override OR --seed."
+  ],
+  "input": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/final_clustering_dataset.parquet",
+    "sha256": "ba54033e45525bf5123c2d9d3684b110676a84e81d4d505bb781a3be10980f9c",
+    "shape": [
+      4371,
+      14
+    ],
+    "feature_set": [
+      "Recency",
+      "Frequency",
+      "Monetary",
+      "TotalQuantity",
+      "AverageQuantity",
+      "BasketSize",
+      "TenureDays",
+      "PurchaseIntervalMean",
+      "PurchaseIntervalStd",
+      "ActiveDays",
+      "AverageInvoiceValue",
+      "ProductsPerInvoice",
+      "CancellationRate",
+      "ReturnRate"
+    ]
+  },
+  "metadata": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/customer_metadata.parquet",
+    "sha256": "c2a42b3c8b035dcf6a5af8e4b6afb6a444099e6ad0e12a271ea59d95c7382ad2",
+    "shape": [
+      4371,
+      1
+    ]
+  },
+  "config": {
+    "path": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/configs/clustering.yaml",
+    "sha256": "9b5f3d55ae24cc4e359b337cd57f48d362f38f0831b0e94b810ff2a38741f941"
+  },
+  "experiment": {
+    "experiment_id": "ML-02-KMeans-k4-k_meansplusplus-ninit10-maxiter300-seedcfg",
+    "algorithm": "kmeans",
+    "algorithm_version": "sklearn_1.9.1",
+    "hyperparameters": {
+      "n_clusters": 4,
+      "init": "k-means++",
+      "n_init": 10,
+      "max_iter": 300
+    },
+    "seed_requested": 42,
+    "seed_used": 42
+  },
+  "result": {
+    "status": "SUCCESS",
+    "n_clusters": 4,
+    "n_samples": 4371,
+    "execution_time": 0.05543958299949736,
+    "timestamp": "2026-09-21T04:12:25.334102+00:00",
+    "platform": {
+      "python": "3.14.4",
+      "system": "Linux",
+      "release": "7.0.0-31-generic",
+      "machine": "x86_64"
+    },
+    "library_versions": {
+      "numpy": "2.3.5",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "25.0.1"
+    },
+    "metrics_placeholder": {
+      "silhouette": null,
+      "davies_bouldin": null,
+      "calinski_harabasz": null,
+      "wcss": null,
+      "stability": null,
+      "runtime": null,
+      "extra": {}
+    },
+    "cluster_result_extra": {
+      "init_strategy": "k-means++",
+      "effective_n_init": 10,
+      "n_iter": 11,
+      "converged": true,
+      "wcss": 179859.0233766095,
+      "cluster_sizes": {
+        "0": 3021,
+        "1": 555,
+        "2": 571,
+        "3": 224
+      }
+    }
+  },
+  "artifacts": {
+    "artifact_paths": {
+      "cluster_labels": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/cluster_labels_ML-02-KMeans-k4-k_meansplusplus-ninit10-maxiter300-seedcfg.parquet",
+      "experiment_log": "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/data/processed/clustering_experiments/experiment_log_ML-02-KMeans-k4-k_meansplusplus-ninit10-maxiter300-seedcfg.json"
+    }
+  }
+}

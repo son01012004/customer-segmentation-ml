@@ -1,0 +1,6 @@
+dataset,algorithm,n_samples,n_samples_used,n_features,n_clusters,noise_ratio,silhouette,davies_bouldin,calinski_harabasz,wcss,ari_stability,ami_stability,runtime_seconds,peak_memory_mb,status
+online_retail_ii,kmeans,5878,5878,19,2,0.0,0.3105,1.2156,3361.8467,32988.0688,0.9186,0.8805,0.0409,1.7727,SUCCESS
+online_retail_ii,agglomerative,5878,5000,19,2,0.0,0.2983,1.2458,2714.8242,28494.2605,0.463,0.4665,0.6447,108.0388,SUCCESS
+online_retail_ii,dbscan,5878,5878,19,2,0.0131,0.5859,0.4006,75.9824,15768.9504,--,--,4.1891,257.4273,SUCCESS
+online_retail_ii,gmm,5878,5878,19,2,0.0,0.2648,1.4104,2395.1584,36843.536,0.9898,0.9763,0.1822,2.8832,SUCCESS
+online_retail_ii,fuzzy_cmeans,5878,5878,19,2,0.0,0.3107,1.2152,3357.6846,33002.9381,0.9456,0.9138,0.0242,1.6359,SUCCESS

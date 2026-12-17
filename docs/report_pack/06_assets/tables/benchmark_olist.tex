@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Clustering benchmark on dataset olist.}
+\label{tab:benchmark-olist}
+\small
+\begin{tabular}{llllllllllllllll}
+\hline
+\textbf{dataset} & \textbf{algorithm} & \textbf{n\_samples} & \textbf{n\_samples\_used} & \textbf{n\_features} & \textbf{n\_clusters} & \textbf{noise\_ratio} & \textbf{silhouette} & \textbf{davies\_bouldin} & \textbf{calinski\_harabasz} & \textbf{wcss} & \textbf{ari\_stability} & \textbf{ami\_stability} & \textbf{runtime\_seconds} & \textbf{peak\_memory\_mb} & \textbf{status} \\
+\hline
+olist & kmeans & 94983 & 94983 & 24 & 2 & 0.0 & 0.3642 & 1.009 & 17007.0891 & 252848.5988 & 0.9701 & 0.9492 & 0.3812 & 34.8523 & SUCCESS \\
+olist & agglomerative & 94983 & 5000 & 24 & 2 & 0.0 & 0.3275 & 1.0196 & 2966.3492 & 15453.0024 & 0.2283 & 0.3111 & 0.6251 & 108.2292 & SUCCESS \\
+olist & dbscan & 94983 & 94983 & 24 & 1 & 0.0009 & -- & -- & -- & 283961.8212 & -- & -- & 17.8704 & 754.1854 & DEGENERATE \\
+olist & gmm & 94983 & 94983 & 24 & 2 & 0.0 & 0.164 & 3.1164 & 1099.942 & 445929.2791 & 0.986 & 0.9636 & 2.6013 & 55.9101 & SUCCESS \\
+olist & fuzzy\_cmeans & 94983 & 94983 & 24 & 2 & 0.0 & 0.3635 & 1.0125 & 17017.2906 & 252884.7548 & 0.9667 & 0.9411 & 0.5135 & 29.9039 & SUCCESS \\
+\hline
+\end{tabular}
+\end{table}
