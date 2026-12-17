@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from customer_segmentation.dataset_management.scope import (
     DATASET_SCOPES,
     VALIDATION_RESULTS,
@@ -26,7 +24,7 @@ def test_dataset_scope_is_str_subclass() -> None:
 
 
 def test_dataset_scope_frozenset_matches_enum() -> None:
-    assert DATASET_SCOPES == frozenset({"IMPORTED_PROTOTYPE"})
+    assert frozenset({"IMPORTED_PROTOTYPE"}) == DATASET_SCOPES
 
 
 def test_validation_status_has_four_values() -> None:
@@ -39,9 +37,7 @@ def test_validation_status_has_four_values() -> None:
 
 
 def test_validation_status_frozenset_matches_enum() -> None:
-    assert VALIDATION_STATUSES == frozenset(
-        {s.value for s in ValidationStatus}
-    )
+    assert frozenset({s.value for s in ValidationStatus}) == VALIDATION_STATUSES
 
 
 def test_validation_result_has_three_values() -> None:
@@ -49,7 +45,7 @@ def test_validation_result_has_three_values() -> None:
 
 
 def test_validation_result_frozenset_matches_enum() -> None:
-    assert VALIDATION_RESULTS == frozenset({"PASS", "WARNING", "FAIL"})
+    assert frozenset({"PASS", "WARNING", "FAIL"}) == VALIDATION_RESULTS
 
 
 def test_dataset_scope_string_equality() -> None:

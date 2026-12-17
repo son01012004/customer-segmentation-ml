@@ -160,9 +160,7 @@ class TestPrototypeClusteringBaseDir:
 class TestPathDoublingRegressionA1:
     """Regression test for the A-1 path-doubling bug (DEV-04..08)."""
 
-    def test_clustering_base_dir_no_datasets_segment_rejects(
-        self, tmp_path: Path
-    ) -> None:
+    def test_clustering_base_dir_no_datasets_segment_rejects(self, tmp_path: Path) -> None:
         """When ``storage_root`` is itself named ``datasets`` (matching
         the canonical DEV-02 config), the base_dir must NOT prepend an
         extra ``"datasets"`` literal. This is the exact scenario that
@@ -184,15 +182,11 @@ class TestPathDoublingRegressionA1:
         )
         assert parts == ("ds_test01", "preprocessed", "pp_test01", "clustering")
 
-    def test_clustering_run_dir_no_datasets_segment_rejects(
-        self, tmp_path: Path
-    ) -> None:
+    def test_clustering_run_dir_no_datasets_segment_rejects(self, tmp_path: Path) -> None:
         """Same regression but for ``prototype_clustering_run_dir``."""
         storage_root = (tmp_path / "datasets").resolve()
         cid = "cl_" + "f" * 24
-        run = prototype_clustering_run_dir(
-            storage_root, "ds_test01", "pp_test01", cid
-        )
+        run = prototype_clustering_run_dir(storage_root, "ds_test01", "pp_test01", cid)
         parts = run.relative_to(storage_root).parts
         assert "datasets" not in parts, (
             f"Path-doubling regression: run_dir={run} contains a doubled "

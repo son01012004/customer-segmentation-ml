@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Clustering benchmark on dataset amazon.}
+\label{tab:benchmark-amazon}
+\small
+\begin{tabular}{llllllllllllllll}
+\hline
+\textbf{dataset} & \textbf{algorithm} & \textbf{n\_samples} & \textbf{n\_samples\_used} & \textbf{n\_features} & \textbf{n\_clusters} & \textbf{noise\_ratio} & \textbf{silhouette} & \textbf{davies\_bouldin} & \textbf{calinski\_harabasz} & \textbf{wcss} & \textbf{ari\_stability} & \textbf{ami\_stability} & \textbf{runtime\_seconds} & \textbf{peak\_memory\_mb} & \textbf{status} \\
+\hline
+amazon & kmeans & 43233 & 43233 & 23 & 2 & 0.0 & 0.3009 & 1.3229 & 10317.2059 & 225076.4727 & 0.9517 & 0.914 & 0.5781 & 15.2412 & SUCCESS \\
+amazon & agglomerative & 43233 & 5000 & 23 & 2 & 0.0 & 0.2359 & 1.4265 & 2050.8817 & 28183.5454 & 0.5323 & 0.4679 & 0.786 & 108.1908 & SUCCESS \\
+amazon & dbscan & 43233 & 43233 & 23 & 2 & 0.0042 & 0.2628 & 0.5548 & 2.7984 & 128330.1584 & -- & -- & 8.6377 & 751.947 & SUCCESS \\
+amazon & gmm & 43233 & 43233 & 23 & 2 & 0.0 & 0.2137 & 1.4832 & 7028.8027 & 251891.5181 & 0.9997 & 0.9989 & 1.7757 & 24.5175 & SUCCESS \\
+amazon & fuzzy\_cmeans & 43233 & 43233 & 23 & 2 & 0.0 & 0.2976 & 1.3321 & 10276.6504 & 225357.9444 & 0.9758 & 0.9509 & 0.2669 & 13.2876 & SUCCESS \\
+\hline
+\end{tabular}
+\end{table}

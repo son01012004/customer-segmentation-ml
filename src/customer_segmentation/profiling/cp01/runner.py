@@ -22,9 +22,10 @@ from __future__ import annotations
 import dataclasses
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import pandas as pd
 
@@ -33,7 +34,6 @@ from customer_segmentation.profiling.cp01.distribution import (
 )
 from customer_segmentation.profiling.cp01.provenance import (
     ALGORITHMS,
-    AnalysisUnit,
     build_analysis_units,
 )
 from customer_segmentation.profiling.cp01.report import (
@@ -42,14 +42,12 @@ from customer_segmentation.profiling.cp01.report import (
 )
 from customer_segmentation.profiling.cp01.size_analysis import (
     ClusterSizeRow,
-    NoiseRow,
     compute_cluster_size_table,
     compute_noise_summary,
 )
 from customer_segmentation.profiling.cp01.visualization import (
     render_all_charts,
 )
-
 
 DEFAULT_OUTPUT_DIR = Path("reports/profiling/cp01")
 
@@ -92,8 +90,7 @@ class Cp01Runner:
             rows_by_unit[r.unit_id].append(r)
         noise_by_unit = {n.unit_id: n for n in noise_rows}
         units_with_rows = {
-            uid: (rows_by_unit.get(uid, []), noise_by_unit.get(uid))
-            for uid in rows_by_unit
+            uid: (rows_by_unit.get(uid, []), noise_by_unit.get(uid)) for uid in rows_by_unit
         }
 
         # Create output directories and write artifacts.
@@ -102,80 +99,88 @@ class Cp01Runner:
         figures_dir.mkdir(parents=True, exist_ok=True)
 
         # Cluster-size long-form CSV
-        size_df = pd.DataFrame([
-            {
-                "unit_id": r.unit_id,
-                "algorithm": r.algorithm,
-                "algorithm_family": r.algorithm_family,
-                "source_experiment": r.source_experiment,
-                "configuration_id": r.configuration_id,
-                "configuration_status": r.configuration_status,
-                "cluster_id": r.cluster_id,
-                "is_noise": r.is_noise,
-                "customer_count": r.customer_count,
-                "pct_of_assigned": r.pct_of_assigned,
-                "pct_of_total": r.pct_of_total,
-                "relative_size_ratio": r.relative_size_ratio,
-            }
-            for r in cluster_rows
-        ])
+        size_df = pd.DataFrame(
+            [
+                {
+                    "unit_id": r.unit_id,
+                    "algorithm": r.algorithm,
+                    "algorithm_family": r.algorithm_family,
+                    "source_experiment": r.source_experiment,
+                    "configuration_id": r.configuration_id,
+                    "configuration_status": r.configuration_status,
+                    "cluster_id": r.cluster_id,
+                    "is_noise": r.is_noise,
+                    "customer_count": r.customer_count,
+                    "pct_of_assigned": r.pct_of_assigned,
+                    "pct_of_total": r.pct_of_total,
+                    "relative_size_ratio": r.relative_size_ratio,
+                }
+                for r in cluster_rows
+            ]
+        )
         if not size_df.empty:
             size_df = size_df.sort_values(["unit_id", "cluster_id"]).reset_index(drop=True)
         size_path = self.output_dir / "cp01_cluster_size_table.csv"
         size_df.to_csv(size_path, index=False)
 
         # Noise summary CSV
-        noise_df = pd.DataFrame([
-            {
-                "unit_id": n.unit_id,
-                "algorithm": n.algorithm,
-                "noise_count": n.noise_count,
-                "pct_of_total": n.pct_of_total,
-            }
-            for n in noise_rows
-        ])
+        noise_df = pd.DataFrame(
+            [
+                {
+                    "unit_id": n.unit_id,
+                    "algorithm": n.algorithm,
+                    "noise_count": n.noise_count,
+                    "pct_of_total": n.pct_of_total,
+                }
+                for n in noise_rows
+            ]
+        )
         noise_path = self.output_dir / "cp01_noise_summary.csv"
         noise_df.to_csv(noise_path, index=False)
 
         # Distribution indicators CSV
-        ind_df = pd.DataFrame([
-            {
-                "unit_id": i.unit_id,
-                "algorithm": i.algorithm,
-                "source_experiment": i.source_experiment,
-                "n_clusters": i.n_clusters,
-                "n_total_customers": i.n_total_customers,
-                "largest_cluster_count": i.largest_cluster_count,
-                "smallest_cluster_count": i.smallest_cluster_count,
-                "largest_pct_of_total": i.largest_pct_of_total,
-                "largest_to_smallest_ratio": i.largest_to_smallest_ratio,
-                "size_range": i.size_range,
-                "deviation_from_equal_size": i.deviation_from_equal_size,
-                "median_cluster_size": i.median_cluster_size,
-            }
-            for i in indicators
-        ])
+        ind_df = pd.DataFrame(
+            [
+                {
+                    "unit_id": i.unit_id,
+                    "algorithm": i.algorithm,
+                    "source_experiment": i.source_experiment,
+                    "n_clusters": i.n_clusters,
+                    "n_total_customers": i.n_total_customers,
+                    "largest_cluster_count": i.largest_cluster_count,
+                    "smallest_cluster_count": i.smallest_cluster_count,
+                    "largest_pct_of_total": i.largest_pct_of_total,
+                    "largest_to_smallest_ratio": i.largest_to_smallest_ratio,
+                    "size_range": i.size_range,
+                    "deviation_from_equal_size": i.deviation_from_equal_size,
+                    "median_cluster_size": i.median_cluster_size,
+                }
+                for i in indicators
+            ]
+        )
         ind_path = self.output_dir / "cp01_distribution_indicators.csv"
         ind_df.to_csv(ind_path, index=False)
 
         # Unit provenance CSV (so a reader can trace each row of the
         # size table to a single source artifact).
-        prov_df = pd.DataFrame([
-            {
-                "unit_id": u.unit_id,
-                "algorithm": u.algorithm,
-                "algorithm_family": u.algorithm_family,
-                "source_experiment": u.source_experiment,
-                "configuration_id": u.configuration_id,
-                "configuration_status": u.configuration_status,
-                "random_seed": u.random_seed,
-                "n_clusters_requested": u.n_clusters_requested,
-                "labels_persisted": u.labels_persisted,
-                "n_customers_eligible": u.n_customers_eligible,
-                "source_path": str(u.source_path),
-            }
-            for u in units
-        ])
+        prov_df = pd.DataFrame(
+            [
+                {
+                    "unit_id": u.unit_id,
+                    "algorithm": u.algorithm,
+                    "algorithm_family": u.algorithm_family,
+                    "source_experiment": u.source_experiment,
+                    "configuration_id": u.configuration_id,
+                    "configuration_status": u.configuration_status,
+                    "random_seed": u.random_seed,
+                    "n_clusters_requested": u.n_clusters_requested,
+                    "labels_persisted": u.labels_persisted,
+                    "n_customers_eligible": u.n_customers_eligible,
+                    "source_path": str(u.source_path),
+                }
+                for u in units
+            ]
+        )
         prov_path = self.output_dir / "cp01_unit_provenance.csv"
         prov_df.to_csv(prov_path, index=False)
 
@@ -195,13 +200,16 @@ class Cp01Runner:
             cluster_rows=cluster_rows,
             noise_rows=noise_rows,
             indicators=indicators,
-            units_metadata=[{
-                "unit_id": u.unit_id,
-                "algorithm": u.algorithm,
-                "source_experiment": u.source_experiment,
-                "configuration_id": u.configuration_id,
-                "configuration_status": u.configuration_status,
-            } for u in units],
+            units_metadata=[
+                {
+                    "unit_id": u.unit_id,
+                    "algorithm": u.algorithm,
+                    "source_experiment": u.source_experiment,
+                    "configuration_id": u.configuration_id,
+                    "configuration_status": u.configuration_status,
+                }
+                for u in units
+            ],
             artifacts=dict(artifact_paths_for_report),
             analysis_units_total=len(units),
             units_with_labels=sum(1 for u in units if u.labels_persisted),

@@ -1,0 +1,6 @@
+algorithm,framework_module,algorithm_family,adapter_version,working_parameters,random_state_policy,supports_random_state,primary_output
+kmeans,ML-02 (sklearn.cluster.KMeans),hard,sklearn_1.9.1,init=k-means++; max_iter=300; n_clusters=4; n_init=10; random_state=42,supported,True,cluster_labels (hard)
+agglomerative,ML-03 (sklearn.cluster.AgglomerativeClustering),hard,sklearn_1.9.1,linkage=ward; metric=euclidean; n_clusters=4,not used (deterministic),False,cluster_labels (hard)
+dbscan,ML-04 (sklearn.cluster.DBSCAN),density_based,sklearn_1.9.1,eps=0.5; metric=euclidean; min_samples=5,not used (deterministic),False,cluster_labels (hard; preserves noise label -1)
+gmm,ML-05 (sklearn.mixture.GaussianMixture),model_based,sklearn_1.9.1,covariance_type=full; init_params=kmeans; max_iter=100; n_components=4; n_init=1; random_state=42; reg_covar=1e-06; tol=0.001,supported (EM initialisation),True,"cluster_labels + soft_probabilities (posterior responsibilities, shape (n, K))"
+fuzzy_cmeans,ML-06 (custom numpy-based Bezdek FCM core),fuzzy,custom_v1,error=0.0001; m=2.0; max_iter=300; n_clusters=4; random_state=42,supported (membership-matrix initialisation),True,"cluster_labels + soft_membership (fuzzy membership matrix, shape (n, c))"

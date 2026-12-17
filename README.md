@@ -131,6 +131,126 @@ khám phá `docs/` và `src/`.
 
 ---
 
+## 3a. Quick Start (Docker)
+
+Cách nhanh nhất để chạy **toàn bộ hệ thống** (PostgreSQL + FastAPI + React):
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+| Dịch vụ | URL |
+| --- | --- |
+| Dashboard (React qua Nginx) | http://localhost:8080 |
+| API + Swagger UI | http://localhost:8000/docs |
+| PostgreSQL | `localhost:5432` (user `cs_user`) |
+
+Khi container backend khởi động, entrypoint tự động chờ `db` healthy →
+`alembic upgrade head` → seed demo data (idempotent) → `uvicorn`.
+
+Không có Docker? Chạy local: `pip install -e ".[api]"` rồi
+`uvicorn backend.app.main:app --port 8000` (mặc định dùng SQLite tại
+`backend/var/app.db`) và `cd frontend && npm run dev`.
+
+### Tài khoản Demo & Phân quyền
+
+Seed tạo sẵn hai tài khoản (mật khẩu đặt qua `CS_ADMIN_PASSWORD` /
+`CS_MARKETER_PASSWORD` trong `.env`):
+
+| Tài khoản | Mật khẩu (dev) | Vai trò | Quyền |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | `ADMIN` | Toàn quyền: upload/xóa dataset, chạy job, bật/tắt ingestion, xem kết quả. |
+| `marketer` | `marketer123` | `MARKETER` | Chỉ đọc: xem dataset, kết quả run, metrics, brief marketing. Các thao tác ghi trả `403 Forbidden`. |
+
+Đăng nhập tại dashboard (gợi ý tài khoản hiện ngay trên màn hình Login) hoặc
+qua API:
+
+```bash
+curl -X POST http://localhost:8000/api/auth/login/json \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "admin123"}'
+# → {"access_token": "...", "user": {"username": "admin", "role": "admin"}}
+```
+
+---
+
+## 3b. Hệ thống thông tin (Backend API + Dashboard + Auto Ingestion)
+
+Ngoài phần nghiên cứu, repo còn là một **hệ thống thông tin** hoàn chỉnh:
+
+```
+            ┌──────────────────────────┐        ┌────────────────────────────┐
+ Upload ───▶│  FastAPI backend         │───────▶│  research core             │
+ (CSV/XLSX/ │  backend/app/            │        │  SchemaMapper → benchmark  │
+  Parquet)  │  /api/datasets/upload    │        │  → marketing engine        │
+            │  /api/jobs/run           │        └────────────────────────────┘
+            │  /api/results/{run_id}   │                   │
+            │  /api/ingestion/schedule │                   ▼
+            └──────────────────────────┘        ┌────────────────────────────┐
+                       ▲                        │  Parquet lake (SHA-256)    │
+                       │ REST                   │  ingestion/ + scheduler    │
+            ┌──────────────────────────┐        └────────────────────────────┘
+            │  React + Vite dashboard  │                   ▲
+            │  frontend/               │                   │ watch folder / mock API
+            └──────────────────────────┘        ┌────────────────────────────┐
+                                                │  nguồn dữ liệu TMĐT         │
+                                                └────────────────────────────┘
+```
+
+**Backend (FastAPI):**
+
+```bash
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+# API docs (Swagger): http://127.0.0.1:8000/docs
+```
+
+| Endpoint | Chức năng | Quyền |
+| --- | --- | --- |
+| `POST /api/auth/login/json` | Đăng nhập JSON → JWT + thông tin user. | công khai |
+| `GET /api/auth/me` | Kiểm tra phiên đăng nhập. | đã đăng nhập |
+| `POST /api/datasets/upload` | Upload CSV/XLSX/Parquet/JSON + `column_mapping` JSON (multipart). | `admin` |
+| `GET /api/datasets` | Danh sách dataset đã upload. | mọi role |
+| `DELETE /api/datasets/{id}` | Xóa dataset. | `admin` |
+| `POST /api/jobs/run` | Chạy bất đồng bộ pipeline phân cụm, trả `job_id`. | `admin` |
+| `GET /api/jobs/{job_id}` | Trạng thái job (`QUEUED/RUNNING/SUCCEEDED/FAILED`). | mọi role |
+| `GET /api/results/{run_id}` | Bảng metric 5 thuật toán, cụm/phân khúc, brief marketing. | mọi role |
+| `POST /api/ingestion/schedule` | Bật/tắt lịch thu thập dữ liệu tự động. | `admin` |
+| `GET /api/ingestion/status` | Trạng thái scheduler ingestion. | mọi role |
+
+**Metadata database (PostgreSQL qua SQLAlchemy + Alembic):** `users`,
+`datasets`, `jobs`, `runs`, `metrics`, `segments`, `marketing_campaigns`.
+Dữ liệu lớn (raw upload, Parquet, feature matrix, result JSON) vẫn nằm trên
+đĩa. Migration: `alembic upgrade head`. Seed: `python -m backend.app.seed`
+(idempotent; import sẵn 35 dòng benchmark từ
+`reports/paper_tables/benchmark_all_datasets.csv`).
+
+**Frontend (React + Vite):**
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (proxy /api → backend)
+npm test           # component tests (vitest)
+npm run build      # production bundle
+```
+
+**Benchmark đa bộ dữ liệu + xuất bảng/biểu đồ cho bài báo:**
+
+```bash
+# 3 dataset: Online Retail, Online Retail II, synthetic ≥ 300k giao dịch
+.venv/bin/python scripts/run_cross_dataset_benchmark.py --help
+#  → reports/paper_tables/*.{csv,md,tex}
+#  → reports/paper_figures/*.{pdf,svg,png}  (PNG ≥ 300 DPI)
+
+# Marketing brief từ một segmentation manifest:
+.venv/bin/python scripts/run_marketing_engine.py \
+    --segmentation-manifest <run-dir>/segmentation_manifest.json --budget 10000
+```
+
+---
+
 ## 4. Cấu trúc Repository
 
 ```
@@ -163,27 +283,52 @@ customer-segmentation-ml/
 ├── notebooks/                ← numbered exploratory notebooks (1 folder / stage)
 │
 ├── src/customer_segmentation/
-│   ├── data/                 ← loaders, validators, schema, audit
+│   ├── data/                 ← loaders, validators, schema, audit, SchemaMapper (adapter đa schema)
 │   ├── preprocessing/        ← cleaning, missing values, duplicates, outliers
 │   ├── aggregation/          ← customer-level aggregation
 │   ├── features/             ← RFM, extended features, validation, selection
 │   ├── transformation/       ← skewness correction, pipelines, scaling, fill
-│   ├── clustering/           ← 5 algorithms + framework (base, registry, runner, metrics, stability)
+│   ├── clustering/           ← 5 algorithms + framework + dbscan_tuning (k-distance, grid search)
 │   ├── evaluation/           ← internal metrics, stability, runtime, comparison
 │   ├── profiling/            ← customer-level segment profiles (CP-01 → CP-05)
+│   ├── benchmark/            ← cross-dataset benchmark harness (5 thuật toán × N dataset)
+│   ├── marketing/            ← MKT-01..05 optimisation engine (segment → campaign → budget → KPI)
+│   ├── ingestion/            ← Connector + Scheduler + Parquet lake (auto ingestion)
 │   ├── config/               ← shared config utilities
 │   └── outlier_analysis/     ← outlier detection và reporting
+│
+├── backend/                  ← FastAPI REST API (information system)
+│   ├── app/
+│   │   ├── main.py             endpoints /api/*
+│   │   ├── pipeline.py        job computation (benchmark + marketing)
+│   │   ├── datasets.py        upload → SchemaMapper → Parquet
+│   │   ├── jobs.py            thread-pool job manager (JSON-persisted)
+│   │   ├── store.py           dataset / result metadata stores
+│   │   ├── schemas.py         pydantic request/response models
+│   │   └── settings.py        env-driven configuration
+│   └── requirements.txt
+│
+├── frontend/                 ← React + Vite dashboard
+│   └── src/
+│       ├── App.jsx             tabs: Upload & Run · Results · Ingestion
+│       ├── api.js              REST client + job polling
+│       └── components/         ColumnMapping · AlgorithmTable · SegmentCards · MarketingPanel · IngestionPanel
 │
 ├── scripts/                  ← CLI entry points (run_*.py cho mỗi stage)
 │
 ├── tests/                    ← pytest tests (chạy không cần raw data)
+│   ├── backend/                API tests (TestClient)
+│   └── integration/            end-to-end tests (foreign schema → pipeline → results)
 │
 └── reports/                  ← generated reports + figures (TOÀN BỘ git-ignored)
     ├── fe01/ .. fe06/           FE-stage reports
     ├── exp01/ .. exp05/         experiment results
     ├── eva01/                   EVA-01 evaluation outputs
     ├── evaluation_results/      EPIC-08 outputs
-    └── experiment_results/      cross-experiment aggregates
+    ├── experiment_results/      cross-experiment aggregates
+    ├── paper_tables/            benchmark CSV / Markdown / LaTeX
+    ├── paper_figures/           benchmark figures (PDF / SVG / PNG ≥ 300 DPI)
+    └── marketing/               marketing briefs (JSON / Markdown)
 ```
 
 > Mọi thư mục con trong `data/` và `reports/` đều **git-ignored**. Chỉ

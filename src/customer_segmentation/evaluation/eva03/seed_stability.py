@@ -83,18 +83,15 @@ def analyze_block_s(
     cluster_size_records: list[dict[str, Any]] = []
 
     for algo, df_a in sub.groupby("algorithm", sort=True):
-        runs_by_seed = (
-            df_a.drop_duplicates(subset=["seed", "repeat_index"])
-            .sort_values(["seed", "repeat_index"])
+        runs_by_seed = df_a.drop_duplicates(subset=["seed", "repeat_index"]).sort_values(
+            ["seed", "repeat_index"]
         )
         runs = runs_by_seed["run_id"].tolist()
         seeds = [int(s) for s in runs_by_seed["seed"].tolist()]
         if len(runs) < 2:
             continue
 
-        series_list = [
-            _labels_series_for_run(df_a, run_id) for run_id in runs
-        ]
+        series_list = [_labels_series_for_run(df_a, run_id) for run_id in runs]
         if not all(s.index.equals(series_list[0].index) for s in series_list):
             common = series_list[0].index
             for s in series_list[1:]:
@@ -107,9 +104,7 @@ def analyze_block_s(
         nmi_grid = np.ones((n, n), dtype=np.float64)
         for i in range(n):
             for j in range(i + 1, n):
-                res = compare(
-                    series_list[i].to_numpy(), series_list[j].to_numpy()
-                )
+                res = compare(series_list[i].to_numpy(), series_list[j].to_numpy())
                 ari_grid[i, j] = res["ari"]
                 ami_grid[i, j] = res["ami"]
                 nmi_grid[i, j] = res["nmi"]
@@ -137,11 +132,7 @@ def analyze_block_s(
                 ami=ami_grid.tolist(),
                 nmi=nmi_grid.tolist(),
                 off_diagonal_unique_count=(
-                    int(
-                        np.unique(
-                            np.round(ari_grid[np.triu_indices(n, k=1)], 12)
-                        ).size
-                    )
+                    int(np.unique(np.round(ari_grid[np.triu_indices(n, k=1)], 12)).size)
                     if n > 1
                     else 0
                 ),
@@ -150,7 +141,7 @@ def analyze_block_s(
 
         # Cluster size variation per algorithm.
         algo_cluster_counts: dict[int, list[int]] = {}
-        for run_id, series in zip(runs, series_list):
+        for _run_id, series in zip(runs, series_list, strict=False):
             counts = series.value_counts().to_dict()
             for k, v in counts.items():
                 algo_cluster_counts.setdefault(int(k), []).append(int(v))
@@ -165,9 +156,7 @@ def analyze_block_s(
                     "customer_count_max": int(max(values)),
                     "customer_count_range": int(max(values) - min(values)),
                     "customer_count_mean": float(np.mean(values)),
-                    "customer_count_std": (
-                        float(pstdev(values)) if len(values) > 1 else 0.0
-                    ),
+                    "customer_count_std": (float(pstdev(values)) if len(values) > 1 else 0.0),
                 }
             )
 
@@ -198,9 +187,7 @@ def analyze_block_s(
                 "ari_min": float(ari_off.min()) if ari_off.size else float("nan"),
                 "ari_max": float(ari_off.max()) if ari_off.size else float("nan"),
                 "ari_mean": float(ari_off.mean()) if ari_off.size else float("nan"),
-                "ari_std": (
-                    float(pstdev(ari_off.tolist())) if ari_off.size > 1 else 0.0
-                ),
+                "ari_std": (float(pstdev(ari_off.tolist())) if ari_off.size > 1 else 0.0),
                 "ari_off_diagonal_unique_count": m.off_diagonal_unique_count,
                 "ami_min": float(ami_off.min()) if ami_off.size else float("nan"),
                 "ami_max": float(ami_off.max()) if ami_off.size else float("nan"),

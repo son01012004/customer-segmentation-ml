@@ -1,0 +1,6 @@
+experiment_label,experiment_id,linkage,metric,n_clusters_requested,n_clusters_found,n_samples,n_merges,n_leaves,max_merge_distance,min_merge_distance,median_merge_distance,compute_distances_used,cluster_sizes,execution_time_s,status,supports_random_state
+primary,ML-03-Agglo-k4-ward-euclidean-cd1-seedcfg,ward,euclidean,4,4,4371,4370,4371,805.9027713163268,0.0057495411035834105,1.1520568931489268,True,0:511; 1:155; 2:3040; 3:665,0.6809902200002398,SUCCESS,False
+diagnostic-ward,ML-03-Agglo-diag-k4-ward-euclidean-cd1-seedcfg,ward,euclidean,4,4,4371,4370,4371,805.9027713163268,0.0057495411035834105,1.1520568931489268,True,0:511; 1:155; 2:3040; 3:665,0.6924464000003354,SUCCESS,False
+diagnostic-complete,ML-03-Agglo-diag-k4-complete-euclidean-cd1-seedcfg,complete,euclidean,4,4,4371,4370,4371,167.9849696396603,0.0057495411035834105,1.1150756382177134,True,0:3894; 1:463; 2:13; 3:1,0.6922042240003066,SUCCESS,False
+diagnostic-average,ML-03-Agglo-diag-k4-average-euclidean-cd1-seedcfg,average,euclidean,4,4,4371,4370,4371,88.21051112575961,0.0057495411035834105,1.0219045210550375,True,0:4365; 1:1; 2:4; 3:1,0.7702122500004407,SUCCESS,False
+diagnostic-single,ML-03-Agglo-diag-k4-single-euclidean-cd1-seedcfg,single,euclidean,4,4,4371,4370,4371,59.51792134366865,0.0057495411035834105,0.851852612667485,True,0:4367; 1:2; 2:1; 3:1,0.15653286499946262,SUCCESS,False

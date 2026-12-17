@@ -16,6 +16,7 @@ This is documentation/visualization task only:
 import os
 
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.patches import (
     Circle,
     Ellipse,
@@ -23,7 +24,6 @@ from matplotlib.patches import (
     FancyBboxPatch,
     Rectangle,
 )
-import numpy as np
 from scipy.spatial import cKDTree
 
 OUT = "/home/hoangson301223/NCKH/EPU_CNS_SG_SV_2026_PHASE_2_PROJECT_13/customer-segmentation-ml/reports/algorithm_comparison"
@@ -263,7 +263,7 @@ def make_02_kmeans():
                    alpha=0.6, edgecolors="none")
     for k in range(4):
         ax.annotate("", xy=new_centers[k], xytext=initial_centers[k],
-                    arrowprops=dict(arrowstyle="->", color="black", lw=1.4))
+                    arrowprops={"arrowstyle": "->", "color": "black", "lw": 1.4})
     ax.scatter(initial_centers[:, 0], initial_centers[:, 1],
                s=120, c=cmap, marker="X", alpha=0.4,
                edgecolors="black", linewidths=1)
@@ -335,7 +335,7 @@ def make_03_agglomerative():
     merges = [((-2.9, -1.35), (-2.6, -1.4)), ((2.9, -1.35), (2.9, -1.32))]
     for (x1, y1), (x2, y2) in merges:
         axB.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                     arrowprops=dict(arrowstyle="->", color="#444", lw=1.2))
+                     arrowprops={"arrowstyle": "->", "color": "#444", "lw": 1.2})
     axB.set_title("2. Greedy merge theo linkage criterion", fontsize=11)
     axB.set_xticks([]); axB.set_yticks([])
 
@@ -554,7 +554,7 @@ def make_05_gmm():
             [[0.25, 0.0], [0.0, 0.64]],
             [[1.69, 0.0], [0.0, 0.09]]]
     colors = ["#1f77b4", "#d62728", "#2ca02c"]
-    for c, cov, col in zip(centers, covs, colors):
+    for c, cov, col in zip(centers, covs, colors, strict=False):
         eigvals, eigvecs = np.linalg.eigh(np.array(cov))
         order = eigvals.argsort()[::-1]
         eigvals, eigvecs = eigvals[order], eigvecs[:, order]
@@ -659,7 +659,7 @@ def make_06_fuzzy():
     d1 = np.linalg.norm(X - centroids[0], axis=1)
     d2 = np.linalg.norm(X - centroids[1], axis=1)
     dom = (d1 < d2).astype(int)
-    mixed = 0.4 < (1 - np.abs(d1 - d2) / (d1 + d2 + 1e-9))
+    mixed = (1 - np.abs(d1 - d2) / (d1 + d2 + 1e-9)) > 0.4
     for k in range(2):
         axA.scatter(X[dom == k, 0], X[dom == k, 1], s=14,
                     c=cmap_p[k], alpha=0.4, edgecolors="none")
@@ -675,8 +675,8 @@ def make_06_fuzzy():
         for k in range(2):
             w = 1.0 if k == dom[i] else 0.35
             axA.annotate("", xy=centroids[k], xytext=X[i],
-                         arrowprops=dict(arrowstyle="-",
-                                         color=cmap_p[k], lw=w, alpha=0.45))
+                         arrowprops={"arrowstyle": "-",
+                                         "color": cmap_p[k], "lw": w, "alpha": 0.45})
     axA.set_xticks([]); axA.set_yticks([])
     axA.set_title("Mỗi điểm ∈ tất cả cluster với membership degree",
                   fontsize=11)
@@ -781,7 +781,6 @@ def make_07_pipeline():
     ]
 
     sub_w = 2.95
-    sub_h = 3.3
 
     for s in stages:
         x0 = s["x"]
@@ -808,7 +807,7 @@ def make_07_pipeline():
                 # 5 algorithms stacked vertically with adequate width
                 # Available vertical space: from 4.20 down to 1.65
                 # (= 2.55 total), 5 boxes of height 0.48 + gap 0.04
-                n = len(s["steps"])
+                len(s["steps"])
                 y_top = 4.20
                 box_h = 0.48
                 gap = 0.04

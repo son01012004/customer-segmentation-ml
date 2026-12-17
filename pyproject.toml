@@ -53,6 +53,18 @@ dev = [
     "ruff>=0.5",
     "black>=24.0",
 ]
+api = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart>=0.0.9",
+    "apscheduler>=3.10",
+    "httpx>=0.27",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
+    "PyJWT>=2.8",
+    "bcrypt>=4.0",
+]
 
 [project.urls]
 Repository = "https://github.com/<org>/customer-segmentation-ml"
@@ -79,6 +91,8 @@ filterwarnings = [
 ]
 markers = [
     "c7_dependent: mark test as C7-config-dependent (skipped by default).",
+    "integration: end-to-end tests across backend, research core and ingestion.",
+    "e2e: Playwright browser tests (need a running backend + frontend).",
 ]
 
 # ---------------------------------------------------------------------------
@@ -88,7 +102,7 @@ markers = [
 line-length = 100
 target-version = "py311"
 src = ["src", "tests", "scripts"]
-extend-exclude = [".venv", "build", "dist", ".pytest_cache", "configs"]
+extend-exclude = [".venv", "build", "dist", ".pytest_cache", "configs", "archive"]
 
 [tool.ruff.lint]
 # Sensible default rule selection; teams can tighten later.
@@ -112,6 +126,7 @@ ignore = [
 "tests/*" = ["N802", "N803", "N806"]  # tests may use sklearn/X API casing
 "src/customer_segmentation/clustering/*" = ["N803", "N806"]  # X is the conventional ML feature-matrix name (used by ML-01 runner)
 "src/customer_segmentation/evaluation/*" = ["N803"]  # X is the conventional ML feature-matrix name
+"src/customer_segmentation/benchmark/*" = ["N803", "N806", "SIM105"]  # X feature-matrix convention; metric try/except is deliberate
 
 # DEV-03 (prototype layer) — match DEV-02 conventions; allow imports
 # placed mid-function for circular-import avoidance (E402), and allow
@@ -129,6 +144,17 @@ ignore = [
 "src/customer_segmentation/transformation/*" = ["N803"]  # X is the conventional ML feature-matrix name
 "src/customer_segmentation/visualization/*" = ["N803"]  # X is the conventional ML feature-matrix name
 "notebooks/*" = ["E402", "F401"]
+"backend/*" = ["N806"]  # X is the conventional ML feature-matrix name
+"scripts/run_cross_dataset_benchmark.py" = ["N806"]  # X is the conventional ML feature-matrix name
+
+# Research-core conventions kept on purpose (documented in the Phase A report):
+# - N803/N814: `X` is the ML feature-matrix name; `_VR`/`_VS`/`_VB` are the
+#   established private aliases for the Validation* enums.
+# - UP042: str-Enum is the project-wide pattern and `str()` of a StrEnum member
+#   changes behaviour, so the enum base is not migrated.
+"src/customer_segmentation/prototype/evaluation/*" = ["N803"]
+"src/customer_segmentation/dataset_management/*" = ["N814", "UP042"]
+"tests/test_dev02_validation.py" = ["N814"]
 
 [tool.ruff.format]
 quote-style = "double"

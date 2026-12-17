@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import io
-import json
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -19,7 +16,6 @@ from customer_segmentation.dataset_management.importer import (
     detect_schema,
     import_dataset,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -190,6 +186,7 @@ def test_import_nonexistent_file(tmp_path: Path) -> None:
     storage = tmp_path / "datasets"
     storage.mkdir()
     from customer_segmentation.dataset_management.validation import FilePreflightError
+
     with pytest.raises(FilePreflightError):
         import_dataset(
             ImportRequest(
@@ -209,6 +206,7 @@ def test_import_unsupported_extension(tmp_path: Path) -> None:
     src = tmp_path / "data.xlsx"
     src.write_bytes(b"not really xlsx")
     from customer_segmentation.dataset_management.validation import FilePreflightError
+
     with pytest.raises(FilePreflightError):
         import_dataset(
             ImportRequest(
@@ -276,6 +274,7 @@ def test_import_external_source_without_flag_rejected(tmp_path: Path) -> None:
     cfg = _make_config(storage)
     cfg["source_path_policy"]["allow_external_source"] = False
     from customer_segmentation.dataset_management.validation import FilePreflightError
+
     with pytest.raises(FilePreflightError):
         import_dataset(
             ImportRequest(
@@ -299,6 +298,7 @@ def test_import_oversized_file_rejected(tmp_path: Path) -> None:
     cfg = _make_config(storage)
     cfg["max_file_size_mb"] = 0.0001  # ~100 bytes; the file is bigger.
     from customer_segmentation.dataset_management.validation import FilePreflightError
+
     with pytest.raises(FilePreflightError):
         import_dataset(
             ImportRequest(
@@ -432,6 +432,7 @@ def test_idempotent_reimport_updates_last_seen_utc(tmp_path: Path) -> None:
         update_last_seen,
         write_manifest,
     )
+
     old = read_manifest(r1.manifest_path)
     write_manifest(update_last_seen(old, now="2000-01-01T00:00:00Z"), r1.manifest_path)
     # Re-import; the idempotency path should update last_seen_utc.

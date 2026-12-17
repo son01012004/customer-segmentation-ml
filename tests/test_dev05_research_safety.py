@@ -26,35 +26,24 @@ from pathlib import Path
 import pytest
 
 from customer_segmentation.prototype.evaluation.manifest import (
-    EVALUATION_MANIFEST_SCHEMA_VERSION,
     EnvironmentBlock,
     EvaluationManifest,
     EvaluationMetricsResult,
     EvaluationValidationReport,
-    ResearchSafetyBlock,
     build_evaluation_manifest,
-    make_computation_error_entry,
-    make_missing_entry,
-    make_not_applicable_entry,
     make_valid_entry,
     write_evaluation_manifest,
 )
 from customer_segmentation.prototype.evaluation.metrics import (
     compute_internal_metrics,
 )
-from customer_segmentation.prototype.evaluation.pipeline import (
-    CUSTOMER_KEYS_TO_STRIP,
-)
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 
-def _make_manifest(
-    *, evaluation_id: str = "ev_" + "a" * 24
-) -> EvaluationManifest:
+def _make_manifest(*, evaluation_id: str = "ev_" + "a" * 24) -> EvaluationManifest:
     return build_evaluation_manifest(
         evaluation_id=evaluation_id,
         clustering_id="cl_" + "a" * 24,
@@ -88,8 +77,7 @@ def _make_manifest(
         noise_ratio=None,
         config_sha256="e" * 64,
         environment=EnvironmentBlock(
-            python="3.14.4", platform="Linux", release="7.0.0",
-            machine="x86_64", key_libraries={}
+            python="3.14.4", platform="Linux", release="7.0.0", machine="x86_64", key_libraries={}
         ),
         log_file="ev_xx.log",
         validation_report=EvaluationValidationReport(all_passed=True),
@@ -138,6 +126,7 @@ class TestPathContainment:
         from customer_segmentation.prototype.evaluation.storage import (
             resolve_storage_root,
         )
+
         # This will load DEV-02 config (read-only).
         try:
             root = resolve_storage_root()
@@ -150,9 +139,8 @@ class TestPathContainment:
             prototype_evaluation_base_dir,
             prototype_evaluation_run_dir,
         )
-        base = prototype_evaluation_base_dir(
-            tmp_path, "ds_abc", "pp_xyz", "cl_" + "a" * 24
-        )
+
+        base = prototype_evaluation_base_dir(tmp_path, "ds_abc", "pp_xyz", "cl_" + "a" * 24)
         assert base.is_relative_to(tmp_path)
         run = prototype_evaluation_run_dir(
             tmp_path, "ds_abc", "pp_xyz", "cl_" + "a" * 24, "ev_" + "a" * 24
@@ -164,10 +152,9 @@ class TestPathContainment:
             Dev05StoragePathError,
             prototype_evaluation_base_dir,
         )
+
         with pytest.raises(Dev05StoragePathError):
-            prototype_evaluation_base_dir(
-                tmp_path, "ds_abc", "pp_xyz", "not_a_valid_id"
-            )
+            prototype_evaluation_base_dir(tmp_path, "ds_abc", "pp_xyz", "not_a_valid_id")
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +167,7 @@ class TestNoBannedSubstrings:
         from customer_segmentation.prototype.evaluation.display import (
             check_no_banned_substrings,
         )
+
         m = _make_manifest()
         d = json.loads(json.dumps(m, default=str))
         text = json.dumps(d, default=str)
@@ -195,7 +183,6 @@ class TestNoBannedSubstrings:
 class TestNoFe06Reference:
     def test_no_reference_to_final_clustering_dataset(self) -> None:
         import ast
-
         from pathlib import Path
 
         src_dir = Path("src/customer_segmentation/prototype/evaluation")
@@ -208,12 +195,16 @@ class TestNoFe06Reference:
                 offenders.append((p, "literal string"))
             tree = ast.parse(src)
             for node in ast.walk(tree):
-                if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    if "final_clustering_dataset" in node.value:
-                        offenders.append((p, "constant"))
-        assert offenders == [], (
-            "References to final_clustering_dataset.parquet found: "
-            + "\n".join(f"  {p}: {kind}" for p, kind in offenders)
+                if (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and "final_clustering_dataset" in node.value
+                ):
+                    offenders.append((p, "constant"))
+        assert (
+            offenders == []
+        ), "References to final_clustering_dataset.parquet found: " + "\n".join(
+            f"  {p}: {kind}" for p, kind in offenders
         )
 
     def test_no_test_uses_real_fe06_data(self) -> None:
@@ -250,6 +241,7 @@ class TestUpstreamImmutability:
         from customer_segmentation.prototype.evaluation.metrics import (
             compute_internal_metrics,
         )
+
         sig = inspect.signature(compute_internal_metrics)
         for p in sig.parameters.values():
             assert "path" not in p.name.lower()
@@ -264,9 +256,8 @@ class TestUpstreamImmutability:
 class TestMetricSetClosed:
     def test_only_three_metric_names(self) -> None:
         from customer_segmentation.prototype.evaluation.scope import METRIC_NAMES
-        assert METRIC_NAMES == frozenset(
-            {"silhouette", "davies_bouldin", "calinski_harabasz"}
-        )
+
+        assert frozenset({"silhouette", "davies_bouldin", "calinski_harabasz"}) == METRIC_NAMES
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +287,7 @@ class TestManifestCsvConsistency:
     def test_metric_entries_keys_match_default_metric_set(self) -> None:
         m = _make_manifest()
         from customer_segmentation.prototype.evaluation.scope import METRIC_NAMES
+
         assert set(m.metrics.entries.keys()) == METRIC_NAMES
 
     def test_metric_set_in_manifest_matches_entries(self) -> None:

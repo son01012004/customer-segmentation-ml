@@ -33,11 +33,14 @@ def test_cli_has_no_dest_root_flag() -> None:
     # The help text and argparse internal error messages would surface
     # these names if they existed. Search the help for any storage-root
     # override flag.
-    for forbidden in ("--dest-root", "--dest_root", "--storage-root",
-                      "--out-root", "--output-root"):
-        assert forbidden not in result.stdout, (
-            f"CLI exposes forbidden flag {forbidden!r}."
-        )
+    for forbidden in (
+        "--dest-root",
+        "--dest_root",
+        "--storage-root",
+        "--out-root",
+        "--output-root",
+    ):
+        assert forbidden not in result.stdout, f"CLI exposes forbidden flag {forbidden!r}."
 
 
 def test_cli_missing_file_returns_exit_3(tmp_path: Path) -> None:
@@ -70,12 +73,8 @@ def test_cli_csv_import_success(tmp_path: Path) -> None:
         f"  readonly_research_paths: []\n",
         encoding="utf-8",
     )
-    result = _run_cli(
-        "--file", str(src), "--config", str(config), cwd=REPO_ROOT
-    )
-    assert result.returncode == 0, (
-        f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
+    result = _run_cli("--file", str(src), "--config", str(config), cwd=REPO_ROOT)
+    assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
     assert "WRITTEN" in result.stdout or "REUSED" in result.stdout
     # Storage directory was created.
     assert storage.exists()
@@ -131,11 +130,8 @@ def test_cli_does_not_create_files_outside_storage_root(tmp_path: Path) -> None:
     for s in siblings:
         # The src CSV and the config are user-supplied, so they may
         # exist. The check is that no other directories were created.
-        if s == src or s == config:
+        if s in (src, config):
             continue
         # Anything else is suspicious.
         if s.is_dir() and s.name.startswith("ds_"):
-            pytest.fail(
-                f"CLI created a dataset directory outside the storage "
-                f"root: {s!s}"
-            )
+            pytest.fail(f"CLI created a dataset directory outside the storage " f"root: {s!s}")

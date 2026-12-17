@@ -37,7 +37,6 @@ from customer_segmentation.prototype.evaluation.manifest import (
     EnvironmentBlock,
     EvaluationMetricsResult,
     EvaluationValidationReport,
-    build_evaluation_manifest,
     make_valid_entry,
     read_evaluation_manifest,
     write_evaluation_manifest,
@@ -46,7 +45,6 @@ from customer_segmentation.prototype.evaluation.pipeline import (
     _compute_n_clusters_realized,
     _make_manifest,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -170,9 +168,9 @@ class TestMakeManifestDatasetId:
             validation_report=EvaluationValidationReport(all_passed=True),
             log_file="ev_xx.log",
         )
-        assert m.dataset_id == "ds_test_f1_01", (
-            f"dataset_id must come from the pipeline input; got {m.dataset_id!r}"
-        )
+        assert (
+            m.dataset_id == "ds_test_f1_01"
+        ), f"dataset_id must come from the pipeline input; got {m.dataset_id!r}"
 
     def test_dataset_id_not_empty_when_input_provided(
         self,
@@ -307,9 +305,7 @@ class TestComputeNClustersRealized:
 
     def test_density_exclude_excludes_noise(self) -> None:
         # 4 noise + 2 clusters of 4 each.
-        labels = np.array(
-            [0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int
-        )
+        labels = np.array([0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int)
         n = _compute_n_clusters_realized(
             labels=labels,
             noise_label=-1,
@@ -337,9 +333,7 @@ class TestComputeNClustersRealized:
         ``compute_internal_metrics`` returns NOT_APPLICABLE/SINGLE_CLUSTER,
         and the manifest's ``n_clusters_realized`` correctly reflects 1
         (the size of the post-filter set)."""
-        labels = np.array(
-            [0, 0, 0, 0, 0, -1, -1, -1, -1, -1], dtype=int
-        )
+        labels = np.array([0, 0, 0, 0, 0, -1, -1, -1, -1, -1], dtype=int)
         n = _compute_n_clusters_realized(
             labels=labels,
             noise_label=-1,
@@ -363,18 +357,14 @@ class TestComputeNClustersRealized:
 
     def test_density_include_treats_minus_one_as_cluster(self) -> None:
         # 4 noise + 2 clusters of 4 each.
-        labels = np.array(
-            [0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int
-        )
+        labels = np.array([0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int)
         n = _compute_n_clusters_realized(
             labels=labels,
             noise_label=-1,
             is_density_based=True,
             noise_policy="include",
         )
-        assert n == 3, (
-            f"include: -1 is a regular cluster → expected 3 (0, 1, -1), got {n}"
-        )
+        assert n == 3, f"include: -1 is a regular cluster → expected 3 (0, 1, -1), got {n}"
 
     def test_density_include_all_noise_returns_one(self) -> None:
         labels = -np.ones(8, dtype=int)
@@ -389,9 +379,7 @@ class TestComputeNClustersRealized:
     # --- immutability / no source mutation ---
 
     def test_input_labels_not_mutated(self) -> None:
-        labels = np.array(
-            [0, 0, 0, 1, 1, 1, -1, -1], dtype=int
-        )
+        labels = np.array([0, 0, 0, 1, 1, 1, -1, -1], dtype=int)
         before = labels.copy()
         _ = _compute_n_clusters_realized(
             labels=labels,
@@ -437,9 +425,7 @@ class TestF1F2Integration:
         tmp_path,
     ) -> None:
         # Synthetic DBSCAN-like data: 4 noise + 2 clusters of 4.
-        labels = np.array(
-            [0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int
-        )
+        labels = np.array([0, 0, 0, 0, 1, 1, 1, 1, -1, -1, -1, -1], dtype=int)
         # Cluster label DataFrame with 12 rows.
         cluster_labels_df = pd.DataFrame(
             {

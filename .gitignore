@@ -94,6 +94,15 @@ logs/
 !/data/raw/.gitkeep
 !/data/raw/primary/.gitkeep
 !/data/raw/backup/.gitkeep
+# New external dataset folders: directory + placeholder only, data stays ignored.
+!/data/raw/olist/
+!/data/raw/rees46/
+!/data/raw/amazon/
+!/data/raw/synthetic_vn/
+!/data/raw/olist/.gitkeep
+!/data/raw/rees46/.gitkeep
+!/data/raw/amazon/.gitkeep
+!/data/raw/synthetic_vn/.gitkeep
 
 # data/interim
 /data/interim/**
@@ -157,3 +166,9 @@ logs/
 /tests/fixtures/consistency_input.csv
 !/tests/fixtures/
 !/tests/fixtures/.gitkeep
+
+# Information-system runtime data (uploaded datasets, jobs, results, ingestion lake)
+/backend/var/
+# Frontend build + dependencies
+/frontend/node_modules/
+/frontend/dist/

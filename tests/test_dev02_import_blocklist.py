@@ -69,6 +69,19 @@ def _lib_present_in(text: str, lib_name: str) -> bool:
     return False
 
 
+def _project_dependencies() -> str:
+    """Return only the main ``[project].dependencies`` array text.
+
+    The ``api`` optional extra legitimately ships the web stack
+    (FastAPI, uvicorn, ...); the research core must not depend on it, so
+    the blocklist check is scoped to the main dependency list.
+    """
+    text = Path("pyproject.toml").read_text()
+    project = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+    return match.group(1) if match else project
+
+
 @pytest.mark.parametrize("lib_name", FORBIDDEN_LIBS)
 def test_forbidden_lib_not_a_dependency(lib_name: str) -> None:
     """The forbidden library is not a runtime dependency of this repo.
@@ -78,14 +91,14 @@ def test_forbidden_lib_not_a_dependency(lib_name: str) -> None:
     appear in ``pyproject.toml::dependencies`` or
     ``requirements.txt``.
     """
-    pyproject = Path("pyproject.toml").read_text()
+    pyproject = _project_dependencies()
     req = Path("requirements.txt").read_text()
-    assert not _lib_present_in(pyproject, lib_name), (
-        f"forbidden lib {lib_name!r} appears in pyproject.toml"
-    )
-    assert not _lib_present_in(req, lib_name), (
-        f"forbidden lib {lib_name!r} appears in requirements.txt"
-    )
+    assert not _lib_present_in(
+        pyproject, lib_name
+    ), f"forbidden lib {lib_name!r} appears in pyproject.toml"
+    assert not _lib_present_in(
+        req, lib_name
+    ), f"forbidden lib {lib_name!r} appears in requirements.txt"
 
 
 @pytest.mark.parametrize("subpkg", FORBIDDEN_RESEARCH_SUBPACKAGES)

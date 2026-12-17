@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Clustering benchmark on dataset online\_retail.}
+\label{tab:benchmark-online_retail}
+\small
+\begin{tabular}{llllllllllllllll}
+\hline
+\textbf{dataset} & \textbf{algorithm} & \textbf{n\_samples} & \textbf{n\_samples\_used} & \textbf{n\_features} & \textbf{n\_clusters} & \textbf{noise\_ratio} & \textbf{silhouette} & \textbf{davies\_bouldin} & \textbf{calinski\_harabasz} & \textbf{wcss} & \textbf{ari\_stability} & \textbf{ami\_stability} & \textbf{runtime\_seconds} & \textbf{peak\_memory\_mb} & \textbf{status} \\
+\hline
+online\_retail & kmeans & 4338 & 4338 & 19 & 2 & 0.0 & 0.2992 & 1.2669 & 2334.7594 & 24454.4033 & 0.9635 & 0.9358 & 0.037 & 1.3264 & SUCCESS \\
+online\_retail & agglomerative & 4338 & 4338 & 19 & 2 & 0.0 & 0.2783 & 1.34 & 1985.5487 & 25805.2965 & 0.3341 & 0.3827 & 0.6101 & 81.381 & SUCCESS \\
+online\_retail & dbscan & 4338 & 4338 & 19 & 2 & 0.0108 & 0.4453 & 0.525 & 25.8961 & 11942.6234 & -- & -- & 3.1197 & 141.0488 & SUCCESS \\
+online\_retail & gmm & 4338 & 4338 & 19 & 2 & 0.0 & 0.2361 & 1.5416 & 1519.0468 & 27861.3384 & 0.944 & 0.8988 & 0.1482 & 2.1573 & SUCCESS \\
+online\_retail & fuzzy\_cmeans & 4338 & 4338 & 19 & 2 & 0.0 & 0.2996 & 1.2669 & 2331.6696 & 24465.7352 & 0.9665 & 0.9396 & 0.0231 & 1.2117 & SUCCESS \\
+\hline
+\end{tabular}
+\end{table}

@@ -21,19 +21,19 @@ Sections
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Mapping, Sequence
 
 import pandas as pd
 
+from customer_segmentation.profiling.cp01.distribution import (
+    DistributionIndicators,
+)
 from customer_segmentation.profiling.cp01.size_analysis import (
     ClusterSizeRow,
     NoiseRow,
-)
-from customer_segmentation.profiling.cp01.distribution import (
-    DistributionIndicators,
 )
 
 
@@ -116,7 +116,12 @@ def _indicators_table(indicators: Sequence[DistributionIndicators]) -> str:
                 L=i.largest_cluster_count,
                 S=i.smallest_cluster_count,
                 lp=i.largest_pct_of_total,
-                r=("—" if isinstance(i.largest_to_smallest_ratio, float) and pd.isna(i.largest_to_smallest_ratio) else f"{i.largest_to_smallest_ratio:.4f}"),
+                r=(
+                    "—"
+                    if isinstance(i.largest_to_smallest_ratio, float)
+                    and pd.isna(i.largest_to_smallest_ratio)
+                    else f"{i.largest_to_smallest_ratio:.4f}"
+                ),
                 rng=i.size_range,
                 dev=i.deviation_from_equal_size,
                 med=i.median_cluster_size,
@@ -133,9 +138,7 @@ def _noise_table(noise: Sequence[NoiseRow]) -> str:
         "|---|---|---|---|",
     ]
     for n in sorted(noise, key=lambda x: x.unit_id):
-        out.append(
-            f"| {n.unit_id} | {n.algorithm} | {n.noise_count} | {n.pct_of_total:.2f}% |"
-        )
+        out.append(f"| {n.unit_id} | {n.algorithm} | {n.noise_count} | {n.pct_of_total:.2f}% |")
     return "\n".join(out) + "\n"
 
 
@@ -175,7 +178,9 @@ def build_markdown(ctx: ReportContext, out_path: Path) -> Path:
         "Per-customer labels parquet chỉ tồn tại cho EXP-01; EXP-03 "
         "working-selected labels không được persist (xem `EV03-HP-01`).\n"
     )
-    lines.append("| unit_id | algorithm | source_experiment | configuration_id | configuration_status |")
+    lines.append(
+        "| unit_id | algorithm | source_experiment | configuration_id | configuration_status |"
+    )
     lines.append("|---|---|---|---|---|")
     for u in ctx.units_metadata:
         lines.append(
@@ -192,7 +197,7 @@ def build_markdown(ctx: ReportContext, out_path: Path) -> Path:
     lines.append("## 4. Distribution Indicators\n")
     lines.append(
         "Các chỉ báo dưới đây mang tính mô tả. KHÔNG có threshold "
-        "\"quá nhỏ / quá lớn\" nào được gán trước — đó là analytical "
+        '"quá nhỏ / quá lớn" nào được gán trước — đó là analytical '
         "threshold được người đọc tự quyết sau khi xem dữ liệu.\n"
     )
     lines.append(_indicators_table(ctx.indicators))
@@ -208,10 +213,7 @@ def build_markdown(ctx: ReportContext, out_path: Path) -> Path:
 
     # 6. Visualisation list
     lines.append("## 6. Visualisation\n")
-    lines.append(
-        "Mỗi analysis unit có per-customer labels được render thành hai "
-        "biểu đồ:"
-    )
+    lines.append("Mỗi analysis unit có per-customer labels được render thành hai " "biểu đồ:")
     lines.append("- bar chart (count),")
     lines.append("- bar chart (percentage, denominator = total).")
     lines.append("")
@@ -242,7 +244,7 @@ def build_markdown(ctx: ReportContext, out_path: Path) -> Path:
     )
     lines.append(
         "3. **Threshold.** Không có methodology-approved threshold cho "
-        "\"cluster quá nhỏ / quá lớn\". Các giá trị trong bảng "
+        '"cluster quá nhỏ / quá lớn". Các giá trị trong bảng '
         "Distribution Indicators mang tính mô tả — người đọc tự quyết "
         "định ngưỡng phù hợp (analytical, not research-grade).\n"
     )

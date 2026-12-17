@@ -52,7 +52,7 @@ class DatasetSummary:
     artefact_path: Path
 
 
-class DatasetNotFound(LookupError):
+class DatasetNotFound(LookupError):  # noqa: N818 - public API name, kept for compatibility
     """Raised when :func:`get_dataset` cannot find a manifest."""
 
 
@@ -142,7 +142,5 @@ def get_dataset(storage_root: Path, dataset_id: str) -> Manifest:
     root = Path(storage_root)
     candidate = root / dataset_id / "manifest.json"
     if not candidate.exists():
-        raise DatasetNotFound(
-            f"No manifest for dataset_id={dataset_id!r} under {root!s}."
-        )
+        raise DatasetNotFound(f"No manifest for dataset_id={dataset_id!r} under {root!s}.")
     return read_manifest(candidate)

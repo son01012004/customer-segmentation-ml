@@ -30,7 +30,7 @@ Hard constraints (AGENTS.md §2):
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 import pandas as pd
 
@@ -114,9 +114,7 @@ def compare_by_algorithm(
             "algorithm": algo,
             "n_rows": len(group),
         }
-        unique_k = sorted(
-            {int(k) for k in group["n_clusters"].dropna().unique() if pd.notna(k)}
-        )
+        unique_k = sorted({int(k) for k in group["n_clusters"].dropna().unique() if pd.notna(k)})
         row["n_unique_n_clusters"] = len(unique_k)
         row["k_min"] = min(unique_k) if unique_k else MISSING
         row["k_max"] = max(unique_k) if unique_k else MISSING
@@ -142,9 +140,7 @@ def compare_by_k(
     """
     metrics = list(metrics)
     rows: list[dict[str, object]] = []
-    grouped = df.groupby(
-        ["source_experiment", "algorithm", "n_clusters"], dropna=False
-    )
+    grouped = df.groupby(["source_experiment", "algorithm", "n_clusters"], dropna=False)
     for (source_exp, algo, k), group in grouped:
         if pd.isna(k):
             continue
@@ -161,9 +157,7 @@ def compare_by_k(
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-    return out.sort_values(["source_experiment", "algorithm", "n_clusters"]).reset_index(
-        drop=True
-    )
+    return out.sort_values(["source_experiment", "algorithm", "n_clusters"]).reset_index(drop=True)
 
 
 def compare_by_preprocessing(
@@ -196,9 +190,7 @@ def compare_by_preprocessing(
             "scaling": scaling,
             "imputation": imputation,
             "n_rows": len(group),
-            "n_unique_algorithms": int(
-                group["algorithm"].dropna().astype(str).nunique()
-            ),
+            "n_unique_algorithms": int(group["algorithm"].dropna().astype(str).nunique()),
         }
         if group["algorithm"].dropna().astype(str).nunique() == 1:
             row["algorithm"] = str(group["algorithm"].dropna().astype(str).iloc[0])
@@ -323,9 +315,7 @@ def compare_by_hyperparameter(
                 "algorithm": algo,
                 "hyperparameter_family": family,
                 "n_rows": len(group),
-                "n_unique_values": int(
-                    group["hyperparameters"].dropna().astype(str).nunique()
-                ),
+                "n_unique_values": int(group["hyperparameters"].dropna().astype(str).nunique()),
                 "k_min": (
                     int(group["n_clusters"].dropna().astype(int).min())
                     if group["n_clusters"].notna().any()
@@ -341,9 +331,9 @@ def compare_by_hyperparameter(
             rows.append(row)
         out_exp03 = pd.DataFrame(rows)
         if out_exp03.empty:
-            out_exp03 = out_exp03.sort_values(
-                ["algorithm", "hyperparameter_family"]
-            ).reset_index(drop=True)
+            out_exp03 = out_exp03.sort_values(["algorithm", "hyperparameter_family"]).reset_index(
+                drop=True
+            )
 
     if include_non_exp03_aggregate:
         non_exp03 = work.loc[work["source_experiment"] != "EXP-03"].copy()
@@ -355,9 +345,7 @@ def compare_by_hyperparameter(
                 "algorithm": algo,
                 "hyperparameter_family": HP_AGGREGATE_LABEL,
                 "n_rows": len(group),
-                "n_unique_values": int(
-                    group["hyperparameters"].dropna().astype(str).nunique()
-                ),
+                "n_unique_values": int(group["hyperparameters"].dropna().astype(str).nunique()),
                 "k_min": (
                     int(group["n_clusters"].dropna().astype(int).min())
                     if group["n_clusters"].notna().any()
@@ -378,9 +366,7 @@ def compare_by_hyperparameter(
 
     if out.empty:
         return out
-    return out.sort_values(
-        ["algorithm", "hyperparameter_family"]
-    ).reset_index(drop=True)
+    return out.sort_values(["algorithm", "hyperparameter_family"]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
@@ -468,8 +454,7 @@ def metric_ranking_per_metric(
     # Add the auxiliary boundary columns used by the per-experiment
     # default. They are no-ops when rank_within is provided explicitly.
     if rank_within is None or any(
-        c in {"_exp03_stage", "_exp04_scenario", "_exp05_block"}
-        for c in (rank_within or ())
+        c in {"_exp03_stage", "_exp04_scenario", "_exp05_block"} for c in (rank_within or ())
     ):
         from customer_segmentation.evaluation.eva02.quality import (
             add_ranking_boundary_columns,
@@ -488,13 +473,11 @@ def metric_ranking_per_metric(
         if rank_within is not None:
             # Caller provided a single tuple for all rows.
             rank_pieces: list[pd.DataFrame] = []
-            for keys, sub in work.groupby(list(rank_within), dropna=False):
+            for _keys, sub in work.groupby(list(rank_within), dropna=False):
                 sub_sorted = sub.copy()
                 # Signed rank keeps downstream rank-difference maths
                 # free of UInt64 underflow.
-                sub_sorted["rank"] = sub_sorted[metric].rank(
-                    method="min", ascending=ascending
-                )
+                sub_sorted["rank"] = sub_sorted[metric].rank(method="min", ascending=ascending)
                 rank_pieces.append(sub_sorted)
             if not rank_pieces:
                 continue
@@ -504,9 +487,11 @@ def metric_ranking_per_metric(
             if "algorithm" not in rank_within:
                 keep_cols.append("algorithm")
             keep_cols.extend(["experiment_id", "n_clusters", metric])
-            sub = ranked.loc[:, keep_cols].sort_values(
-                list(rank_within) + ["rank"]
-            ).reset_index(drop=True)
+            sub = (
+                ranked.loc[:, keep_cols]
+                .sort_values(list(rank_within) + ["rank"])
+                .reset_index(drop=True)
+            )
             sub = sub.rename(columns={metric: "metric_value"})
             out[metric] = sub
             continue
@@ -526,13 +511,11 @@ def metric_ranking_per_metric(
                 # in scope; this avoids the ``Series.groupby`` column-
                 # lookup error that surfaces when the boundary column
                 # belongs to the parent DataFrame.
-                sub_sorted["rank"] = sub_sorted.groupby(
-                    usable_boundary, dropna=False
-                )[metric].rank(method="min", ascending=ascending)
-            else:
-                sub_sorted["rank"] = sub_sorted[metric].rank(
+                sub_sorted["rank"] = sub_sorted.groupby(usable_boundary, dropna=False)[metric].rank(
                     method="min", ascending=ascending
                 )
+            else:
+                sub_sorted["rank"] = sub_sorted[metric].rank(method="min", ascending=ascending)
             per_exp_pieces.append(sub_sorted)
         if not per_exp_pieces:
             continue
@@ -544,9 +527,11 @@ def metric_ranking_per_metric(
             if c in ranked.columns:
                 keep_cols.append(c)
         keep_cols.append(metric)
-        sub = ranked.loc[:, list(dict.fromkeys(keep_cols))].sort_values(
-            ["source_experiment", "algorithm", "rank"]
-        ).reset_index(drop=True)
+        sub = (
+            ranked.loc[:, list(dict.fromkeys(keep_cols))]
+            .sort_values(["source_experiment", "algorithm", "rank"])
+            .reset_index(drop=True)
+        )
         sub = sub.rename(columns={metric: "metric_value"})
         out[metric] = sub
     return out

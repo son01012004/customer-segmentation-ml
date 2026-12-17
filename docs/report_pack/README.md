@@ -1,0 +1,139 @@
+# Report Pack · Bộ hồ sơ báo cáo NCKH
+
+> **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
+> **Cập nhật:** 2026-12-17 (Phase D hoàn tất) · **Tổng:** 70 file · ~13 MB (bao gồm ảnh/hình)
+
+Bộ hồ sơ tài liệu phục vụ viết **báo cáo NCKH / đồ án / bài báo quốc tế**. Mỗi thư mục ứng với một sản phẩm tài liệu phần mềm chuẩn: user stories → SRS → SDD → STD → POC, cộng kho asset bảng/hình.
+
+---
+
+## 1. Cây thư mục
+
+```text
+docs/report_pack/
+├── README.md                          # ← file này (bản đồ điều hướng)
+├── 01_user_stories/
+│   └── user_stories.md                # 18 User Stories, 6 Epic, MoSCoW, AC, Mermaid
+├── 02_srs/
+│   └── srs.md                         # IEEE 830 SRS: FR/NFR + Traceability Matrix
+├── 03_sdd/
+│   ├── sdd.md                         # 3-tier arch, 15 API, sequence diagrams
+│   ├── erd_database.md                # ERD 8 bảng + Data Dictionary
+│   └── algorithm_diagrams/
+│       ├── pipeline_end_to_end.md     # Pipeline đầu-cuối (Mermaid)
+│       └── clustering_algorithms.md   # Công thức + ví dụ 5 thuật toán
+├── 04_std_testing/
+│   ├── std_overview.md                # Chiến lược test, kim tự tháp, so sánh 5 loại
+│   ├── whitebox_report.md             # Coverage + unit test matrix
+│   ├── blackbox_report.md             # BB-01..17 + Bug Log
+│   ├── e2e_ui_report.md               # Kịch bản Admin/Marketer + 11 ảnh
+│   ├── performance_report.md          # Load smoke + Security Assessment
+│   └── screenshots/                   # 11 ảnh UI thật (Playwright)
+├── 05_poc_experiments/
+│   ├── poc_summary.md                 # Mục tiêu PoC + Success Criteria
+│   ├── dataset_analysis.md            # Phân tích 7 bộ dữ liệu
+│   ├── benchmark_interpretation.md    # Diễn giải 5×7 + bảng khuyến nghị
+│   └── marketing_implications.md      # Archetype → chiến lược + giới hạn
+└── 06_assets/
+    ├── tables/                        # 31 file: benchmark_{all,per-dataset,k_selection}.{csv,md,tex} + run.json
+    └── figures/                       # 12 file: 4 hình × {pdf,svg,png 300 DPI}
+```
+
+---
+
+## 2. Mục lục điều hướng
+
+### 2.1 Tài liệu
+
+| ID | Tài liệu | File | Nội dung tóm tắt |
+| --- | --- | --- | --- |
+| US | User Stories | [01_user_stories/user_stories.md](01_user_stories/user_stories.md) | 18 stories, 6 epic, MoSCoW, AC Given/When/Then, use-case & sequence |
+| SRS | Đặc tả yêu cầu | [02_srs/srs.md](02_srs/srs.md) | FR-A1..FR-I7, NFR hiệu năng/bảo mật, Traceability Matrix |
+| SDD | Thiết kế hệ thống | [03_sdd/sdd.md](03_sdd/sdd.md) | Kiến trúc 3 tầng, Hybrid Storage, 15 API contract, 4 sequence diagram |
+| ERD | Thiết kế CSDL | [03_sdd/erd_database.md](03_sdd/erd_database.md) | ERD 8 bảng, Data Dictionary, lý do lưu trữ lai |
+| PIPE | Pipeline đầu-cuối | [03_sdd/algorithm_diagrams/pipeline_end_to_end.md](03_sdd/algorithm_diagrams/pipeline_end_to_end.md) | 7 dataset → Marketing PROPOSAL, module mapping |
+| ALGO | Chi tiết 5 thuật toán | [03_sdd/algorithm_diagrams/clustering_algorithms.md](03_sdd/algorithm_diagrams/clustering_algorithms.md) | Công thức LaTeX, flowchart, ví dụ tính tay, độ phức tạp |
+| STD-00 | Tổng quan kiểm thử | [04_std_testing/std_overview.md](04_std_testing/std_overview.md) | Kim tự tháp, so sánh White/Black/E2E/Perf/Security, tổng hợp kết quả |
+| STD-01 | Hộp trắng | [04_std_testing/whitebox_report.md](04_std_testing/whitebox_report.md) | Coverage đầy đủ + 6 nhóm unit test cốt lõi |
+| STD-02 | Hộp đen | [04_std_testing/blackbox_report.md](04_std_testing/blackbox_report.md) | EP/BVA/Decision table, BB-01..17, Bug Log BUG-01..03 |
+| STD-03 | E2E UI | [04_std_testing/e2e_ui_report.md](04_std_testing/e2e_ui_report.md) | 2 kịch bản + bảng bước + **11 ảnh nhúng** |
+| STD-04 | Hiệu năng & bảo mật | [04_std_testing/performance_report.md](04_std_testing/performance_report.md) | Latency/p95, nút thắt, khuyến nghị scale, Security Assessment |
+| POC-00 | Tổng quan PoC | [05_poc_experiments/poc_summary.md](05_poc_experiments/poc_summary.md) | Mục tiêu, Success Criteria (SC-1..10), hướng phát triển |
+| POC-01 | Phân tích dữ liệu | [05_poc_experiments/dataset_analysis.md](05_poc_experiments/dataset_analysis.md) | 7 bộ dữ liệu chi tiết + khái quát hóa |
+| POC-02 | Diễn giải benchmark | [05_poc_experiments/benchmark_interpretation.md](05_poc_experiments/benchmark_interpretation.md) | Bảng 5×7 đầy đủ + DBSCAN + REES46 + đánh đổi + khuyến nghị |
+| POC-03 | Ứng dụng Marketing | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) | Cơ chế MKT-01..05, bảng chiến lược, giới hạn PROPOSAL |
+
+### 2.2 Bảng số liệu (`06_assets/tables/`)
+
+| Nhóm | File | Dùng khi |
+| --- | --- | --- |
+| Tổng hợp 7 dataset × 5 thuật toán | [benchmark_all_datasets.csv](06_assets/tables/benchmark_all_datasets.csv) · [.md](06_assets/tables/benchmark_all_datasets.md) · [.tex](06_assets/tables/benchmark_all_datasets.tex) | Bảng chính của chương thực nghiệm |
+| Từng dataset | [online_retail](06_assets/tables/benchmark_online_retail.md) · [online_retail_ii](06_assets/tables/benchmark_online_retail_ii.md) · [synthetic](06_assets/tables/benchmark_synthetic.md) · [olist](06_assets/tables/benchmark_olist.md) · [rees46](06_assets/tables/benchmark_rees46.md) · [amazon](06_assets/tables/benchmark_amazon.md) · [vn_marketplace](06_assets/tables/benchmark_vn_marketplace.md) | Mỗi mục phân tích dataset |
+| Tổng hợp gộp | [benchmark_combined.md](06_assets/tables/benchmark_combined.md) | Bảng phụ lục |
+| Chọn k | [k_selection.md](06_assets/tables/k_selection.md) · [.tex](06_assets/tables/k_selection.tex) | Phần chọn số cụm, elbow |
+| Provenance | [benchmark_run.json](06_assets/tables/benchmark_run.json) | Tái lập: seed, raw rows, sampling caps |
+
+> Mỗi bảng có 3 định dạng: `.csv` (xử lý số), `.md` (đọc/dán nhanh), `.tex` (dán thẳng LaTeX cho bài báo).
+
+### 2.3 Hình vẽ (`06_assets/figures/`)
+
+| Hình | Định dạng | Dùng khi |
+| --- | --- | --- |
+| `comparison_bars` | [pdf](06_assets/figures/comparison_bars.pdf) · [svg](06_assets/figures/comparison_bars.svg) · [png](06_assets/figures/comparison_bars.png) | So sánh thuật toán (metric) |
+| `elbow_silhouette` | [pdf](06_assets/figures/elbow_silhouette.pdf) · [svg](06_assets/figures/elbow_silhouette.svg) · [png](06_assets/figures/elbow_silhouette.png) | Chọn k (elbow + silhouette) |
+| `pca_clusters` | [pdf](06_assets/figures/pca_clusters.pdf) · [svg](06_assets/figures/pca_clusters.svg) · [png](06_assets/figures/pca_clusters.png) | Trực quan cụm PCA |
+| `rfm_radar` | [pdf](06_assets/figures/rfm_radar.pdf) · [svg](06_assets/figures/rfm_radar.svg) · [png](06_assets/figures/rfm_radar.png) | Hồ sơ RFM theo phân khúc |
+
+> `.pdf` cho LaTeX, `.svg` cho chỉnh sửa vector, `.png` (300 DPI) cho Word/PowerPoint/slide.
+
+### 2.4 Ảnh UI (`04_std_testing/screenshots/`)
+
+11 ảnh: từ `01_login_empty.png` (đăng nhập) → `04_admin_upload_invalid_400.png` (lỗi upload) → `05..07` (kết quả & marketing admin) → `08` (ingestion admin) → `09..11` (giao diện marketer read-only). Xem chú thích từng ảnh tại [e2e_ui_report.md §4](04_std_testing/e2e_ui_report.md).
+
+---
+
+## 3. Bản đồ lấy nhanh tư liệu khi viết báo / làm slide
+
+| Bạn cần… | Mở file |
+| --- | --- |
+| **Viết phần Kiến trúc hệ thống** | [03_sdd/sdd.md](03_sdd/sdd.md) (3 tầng, sequence diagram) + [pipeline_end_to_end.md](03_sdd/algorithm_diagrams/pipeline_end_to_end.md) |
+| **Mô tả CSDL / ERD** | [03_sdd/erd_database.md](03_sdd/erd_database.md) |
+| **Công thức toán & ví dụ tính tay thuật toán** | [03_sdd/algorithm_diagrams/clustering_algorithms.md](03_sdd/algorithm_diagrams/clustering_algorithms.md) |
+| **Bảng LaTeX số liệu (chương thực nghiệm)** | [06_assets/tables/benchmark_all_datasets.tex](06_assets/tables/benchmark_all_datasets.tex) (và các `benchmark_<dataset>.tex`) |
+| **Biểu đồ vector cho bài báo** | [06_assets/figures/](06_assets/figures/) → chọn `.pdf` (LaTeX) hoặc `.svg` |
+| **Biểu đồ cho slide PowerPoint** | [06_assets/figures/](06_assets/figures/) → chọn `.png` (300 DPI) |
+| **Ảnh chụp UI cho phần demo** | [04_std_testing/screenshots/](04_std_testing/screenshots/) (11 ảnh) + chú thích trong [STD-03](04_std_testing/e2e_ui_report.md) |
+| **Bảng test case & bug log** | [04_std_testing/blackbox_report.md](04_std_testing/blackbox_report.md) |
+| **Coverage & unit test matrix** | [04_std_testing/whitebox_report.md](04_std_testing/whitebox_report.md) |
+| **Số liệu hiệu năng & bảo mật** | [04_std_testing/performance_report.md](04_std_testing/performance_report.md) |
+| **Yêu cầu chức năng / truy vết** | [02_srs/srs.md](02_srs/srs.md) + [01_user_stories/user_stories.md](01_user_stories/user_stories.md) |
+| **Phân tích 7 dataset (khái quát hóa)** | [05_poc_experiments/dataset_analysis.md](05_poc_experiments/dataset_analysis.md) |
+| **Diễn giải kết quả benchmark / chọn thuật toán** | [05_poc_experiments/benchmark_interpretation.md](05_poc_experiments/benchmark_interpretation.md) |
+| **Phần ứng dụng kinh doanh / marketing** | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) |
+| **Kết luận tính khả thi (PoC)** | [05_poc_experiments/poc_summary.md](05_poc_experiments/poc_summary.md) |
+
+---
+
+## 4. Nguồn dữ liệu tham chiếu gốc
+
+Các tài liệu trên được biên soạn từ các nguồn thật trong repo (không bịa số):
+
+- **Benchmark:** `reports/paper_tables/`, `reports/paper_figures/` (đồng bộ vào `06_assets/`).
+- **Kiểm thử:** `docs/testing/test_report.md`, `docs/testing/screenshots/`, `reports/testing/{coverage.json,load_smoke.json}`.
+- **Kiến trúc & dữ liệu:** `docs/architecture/` (`data_sources.md`, `multi_dataset_pipeline.md`…).
+- **Quyết định kiến trúc:** `docs/decisions/` (ADR).
+
+---
+
+## 5. Trạng thái bộ hồ sơ
+
+| Thư mục | Trạng thái |
+| --- | --- |
+| 01_user_stories | ✅ hoàn chỉnh |
+| 02_srs | ✅ hoàn chỉnh |
+| 03_sdd (+ algorithm_diagrams) | ✅ hoàn chỉnh |
+| 04_std_testing (+ screenshots) | ✅ hoàn chỉnh |
+| 05_poc_experiments | ✅ hoàn chỉnh |
+| 06_assets (tables + figures) | ✅ đã đồng bộ |
+
+> **Lưu ý trung thực:** các kết luận dựa trên dữ liệu tổng hợp (Synthetic, VN Marketplace) và khuyến nghị Marketing ở trạng thái `PROPOSAL` chưa qua A/B testing. Chi tiết giới hạn nằm ở từng tài liệu tương ứng.

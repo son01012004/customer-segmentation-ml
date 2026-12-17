@@ -31,6 +31,7 @@ Hard rules
 
 from __future__ import annotations
 
+import contextlib
 import io
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -54,7 +55,6 @@ from customer_segmentation.dataset_management.manifest import (
     ResearchSafety,
     StatisticsSummary,
     StorageInfo,
-    ValidationCategory,
     now_iso,
 )
 from customer_segmentation.dataset_management.scope import (
@@ -63,8 +63,6 @@ from customer_segmentation.dataset_management.scope import (
     ValidationStatus,
 )
 from customer_segmentation.dataset_management.storage import (
-    DATASET_ID_HEX_LEN,
-    StoragePathError,
     dataset_dir,
     derive_dataset_id,
     find_existing_dataset,
@@ -169,10 +167,22 @@ class ImportError(RuntimeError):
 # :func:`detect_mixed`. The set is intentionally small and stable;
 # adding a new name is a behaviour change that must be reflected in
 # the test suite.
-MIXED_TYPE_RANKS: Final[frozenset[str]] = frozenset({
-    "bool", "int", "float", "complex", "str", "bytes",
-    "datetime", "date", "Decimal", "list", "tuple", "dict",
-})
+MIXED_TYPE_RANKS: Final[frozenset[str]] = frozenset(
+    {
+        "bool",
+        "int",
+        "float",
+        "complex",
+        "str",
+        "bytes",
+        "datetime",
+        "date",
+        "Decimal",
+        "list",
+        "tuple",
+        "dict",
+    }
+)
 
 
 def detect_mixed(series: pd.Series, sample_size: int = 1000) -> bool:
@@ -403,9 +413,7 @@ def _file_preflight(
     allowed = list(request.config.get("supported_import_formats") or [])
     ext = src.suffix.lower().lstrip(".") if src.exists() else ""
     if ext and ext not in {a.lower() for a in allowed}:
-        errors.append(
-            f"Unsupported format {ext!r}; supported: {sorted(allowed)}."
-        )
+        errors.append(f"Unsupported format {ext!r}; supported: {sorted(allowed)}.")
 
     # Source-path policy
     if src.exists():
@@ -440,9 +448,7 @@ def _file_preflight(
         size = 0
     max_mb = float(request.config.get("max_file_size_mb") or 0)
     if size > max_mb * 1024 * 1024:
-        errors.append(
-            f"File size {size} bytes exceeds max_file_size_mb={max_mb:g}."
-        )
+        errors.append(f"File size {size} bytes exceeds max_file_size_mb={max_mb:g}.")
 
     # SHA-256
     sha = ""
@@ -489,9 +495,7 @@ def _read_dataframe(
             try:
                 return pd.read_csv(src, encoding=encoding)
             except UnicodeDecodeError as exc:
-                raise FilePreflightError(
-                    f"CSV file is not {encoding}-encoded: {exc!s}"
-                ) from exc
+                raise FilePreflightError(f"CSV file is not {encoding}-encoded: {exc!s}") from exc
         if ext == "parquet":
             return pd.read_parquet(src)
     except FilePreflightError:
@@ -568,10 +572,8 @@ def _write_artefact(
         tmp.replace(target)
     except Exception:
         if tmp.exists():
-            try:
+            with contextlib.suppress(OSError):
                 tmp.unlink()
-            except OSError:
-                pass
         raise
     size = int(target.stat().st_size)
     return target, size
@@ -623,9 +625,7 @@ def import_dataset(request: ImportRequest) -> ImportResult:
         # Stage A failed. Do NOT read or write anything; do NOT
         # write a manifest. Raise the typed error so the CLI can
         # distinguish Stage A from Stage D.
-        raise FilePreflightError(
-            "File preflight failed: " + "; ".join(preflight_errors)
-        )
+        raise FilePreflightError("File preflight failed: " + "; ".join(preflight_errors))
 
     dataset_id = derive_dataset_id(sha256)
 
@@ -705,9 +705,7 @@ def import_dataset(request: ImportRequest) -> ImportResult:
         source_filename=original_filename,
         source_relative_path=rel,
         license=None,
-        notes=(
-            "Imported for prototype validation. NOT research evidence."
-        ),
+        notes=("Imported for prototype validation. NOT research evidence."),
     )
 
     research_safety = ResearchSafety(
@@ -736,7 +734,7 @@ def import_dataset(request: ImportRequest) -> ImportResult:
     created = now_iso()
 
     # Build validation block for manifest.
-    val_block = {
+    {
         "file_level": {
             "result": block.file_level.result,
             "errors": list(block.file_level.errors),
@@ -760,8 +758,10 @@ def import_dataset(request: ImportRequest) -> ImportResult:
     # Build manifest via dataclass construction.
     from customer_segmentation.dataset_management.manifest import (
         Manifest,
-        ValidationBlock as _VB,
         write_manifest,
+    )
+    from customer_segmentation.dataset_management.manifest import (
+        ValidationBlock as _VB,
     )
 
     manifest = Manifest(

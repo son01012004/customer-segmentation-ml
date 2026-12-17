@@ -10,8 +10,8 @@ from customer_segmentation.prototype.evaluation.scope import (
     EVALUATED_SCOPES,
     EVALUATION_MANIFEST_SCHEMA_VERSION,
     METRIC_NAMES,
-    METRIC_REASONS,
     METRIC_REASON_BY_STATUS,
+    METRIC_REASONS,
     METRIC_STATUSES,
     NOISE_POLICIES,
     EvaluatedScope,
@@ -45,9 +45,7 @@ def test_metric_name_has_three_values() -> None:
 
 
 def test_metric_names_frozenset_matches_enum() -> None:
-    assert (
-        frozenset({"silhouette", "davies_bouldin", "calinski_harabasz"}) == METRIC_NAMES
-    )
+    assert frozenset({"silhouette", "davies_bouldin", "calinski_harabasz"}) == METRIC_NAMES
 
 
 def test_default_metric_set_is_three_sorted() -> None:
@@ -88,9 +86,7 @@ def test_metric_reasons_frozenset_matches_enum() -> None:
 
 def test_valid_value_reasons_only() -> None:
     valid_value_reasons = METRIC_REASON_BY_STATUS[MetricStatus.VALID_VALUE.value]
-    assert valid_value_reasons == frozenset(
-        {"COMPUTED", "DBSCAN_NOISE_EXCLUDED"}
-    )
+    assert valid_value_reasons == frozenset({"COMPUTED", "DBSCAN_NOISE_EXCLUDED"})
 
 
 def test_not_applicable_reasons() -> None:
@@ -117,7 +113,7 @@ def test_computation_error_reasons() -> None:
 
 
 def test_noise_policy_literal_values() -> None:
-    assert NOISE_POLICIES == frozenset({"include", "exclude"})
+    assert frozenset({"include", "exclude"}) == NOISE_POLICIES
 
 
 def test_default_noise_policy_is_exclude() -> None:

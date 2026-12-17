@@ -5,14 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 from customer_segmentation.prototype.evaluation.compare import (
     DEFAULT_COMPARISON_DISCLAIMER,
-    ComparisonGroup,
-    ComparisonReport,
     CompatibilityKey,
-    IncompatibilityReason,
     compare_evaluations,
 )
 from customer_segmentation.prototype.evaluation.display import (
@@ -20,14 +15,12 @@ from customer_segmentation.prototype.evaluation.display import (
 )
 from customer_segmentation.prototype.evaluation.manifest import (
     EnvironmentBlock,
-    EvaluationManifest,
     EvaluationMetricsResult,
     EvaluationValidationReport,
     build_evaluation_manifest,
     make_valid_entry,
     write_evaluation_manifest,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -106,8 +99,7 @@ def _make_manifest(
         noise_ratio=noise_ratio,
         config_sha256="e" * 64,
         environment=EnvironmentBlock(
-            python="3.14.4", platform="Linux", release="7.0",
-            machine="x86_64", key_libraries={}
+            python="3.14.4", platform="Linux", release="7.0", machine="x86_64", key_libraries={}
         ),
         log_file="ev_xx.log",
         validation_report=EvaluationValidationReport(all_passed=True),
@@ -151,11 +143,13 @@ class TestCompareEvaluations:
 
     def test_incompatible_ml_dataset_splits_groups(self, tmp_path: Path) -> None:
         p1 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "a" * 24,
+            tmp_path,
+            evaluation_id="ev_" + "a" * 24,
             ml_dataset_sha="b" * 64,
         )
         p2 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "b" * 24,
+            tmp_path,
+            evaluation_id="ev_" + "b" * 24,
             ml_dataset_sha="z" * 64,  # different
         )
         report = compare_evaluations([p1, p2])
@@ -163,11 +157,13 @@ class TestCompareEvaluations:
 
     def test_incompatibility_reasons_populated(self, tmp_path: Path) -> None:
         p1 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "a" * 24,
+            tmp_path,
+            evaluation_id="ev_" + "a" * 24,
             ml_dataset_sha="b" * 64,
         )
         p2 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "b" * 24,
+            tmp_path,
+            evaluation_id="ev_" + "b" * 24,
             ml_dataset_sha="z" * 64,
         )
         report = compare_evaluations([p1, p2])
@@ -179,7 +175,8 @@ class TestCompareEvaluations:
     def test_report_to_dict_serializable(self, tmp_path: Path) -> None:
         p1 = _make_manifest(tmp_path, evaluation_id="ev_" + "a" * 24)
         p2 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "b" * 24,
+            tmp_path,
+            evaluation_id="ev_" + "b" * 24,
             algorithm="agglomerative",
         )
         report = compare_evaluations([p1, p2])
@@ -198,7 +195,9 @@ class TestCompareEvaluations:
     def test_no_banned_substrings_in_output(self, tmp_path: Path) -> None:
         p1 = _make_manifest(tmp_path, evaluation_id="ev_" + "a" * 24)
         p2 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "b" * 24, algorithm="gmm",
+            tmp_path,
+            evaluation_id="ev_" + "b" * 24,
+            algorithm="gmm",
             algorithm_family="model_based",
         )
         report = compare_evaluations([p1, p2])
@@ -208,18 +207,27 @@ class TestCompareEvaluations:
 
     def test_compatibility_key_equality(self) -> None:
         a = CompatibilityKey(
-            dataset_id="d1", preprocessed_id="p1", ml_dataset_sha256="x" * 64,
-            feature_set_sha256="y" * 64, preprocessing_config_sha256="z" * 64,
+            dataset_id="d1",
+            preprocessed_id="p1",
+            ml_dataset_sha256="x" * 64,
+            feature_set_sha256="y" * 64,
+            preprocessing_config_sha256="z" * 64,
             metric_set=("silhouette", "davies_bouldin", "calinski_harabasz"),
         )
         b = CompatibilityKey(
-            dataset_id="d1", preprocessed_id="p1", ml_dataset_sha256="x" * 64,
-            feature_set_sha256="y" * 64, preprocessing_config_sha256="z" * 64,
+            dataset_id="d1",
+            preprocessed_id="p1",
+            ml_dataset_sha256="x" * 64,
+            feature_set_sha256="y" * 64,
+            preprocessing_config_sha256="z" * 64,
             metric_set=("silhouette", "davies_bouldin", "calinski_harabasz"),
         )
         c = CompatibilityKey(
-            dataset_id="d2", preprocessed_id="p1", ml_dataset_sha256="x" * 64,
-            feature_set_sha256="y" * 64, preprocessing_config_sha256="z" * 64,
+            dataset_id="d2",
+            preprocessed_id="p1",
+            ml_dataset_sha256="x" * 64,
+            feature_set_sha256="y" * 64,
+            preprocessing_config_sha256="z" * 64,
             metric_set=("silhouette", "davies_bouldin", "calinski_harabasz"),
         )
         assert a == b
@@ -227,14 +235,12 @@ class TestCompareEvaluations:
         assert a != c
 
     def test_three_manifests_two_groups(self, tmp_path: Path) -> None:
-        p1 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "a" * 24, algorithm="kmeans"
-        )
-        p2 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "b" * 24, algorithm="agglomerative"
-        )
+        p1 = _make_manifest(tmp_path, evaluation_id="ev_" + "a" * 24, algorithm="kmeans")
+        p2 = _make_manifest(tmp_path, evaluation_id="ev_" + "b" * 24, algorithm="agglomerative")
         p3 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "c" * 24, algorithm="kmeans",
+            tmp_path,
+            evaluation_id="ev_" + "c" * 24,
+            algorithm="kmeans",
             ml_dataset_sha="z" * 64,  # different → different group
         )
         report = compare_evaluations([p1, p2, p3])
@@ -245,8 +251,12 @@ class TestCompareEvaluations:
     def test_mixed_density_filter_provenance(self, tmp_path: Path) -> None:
         """Per-row provenance surfaces n_used + noise_count + noise_policy."""
         p1 = _make_manifest(
-            tmp_path, evaluation_id="ev_" + "a" * 24, algorithm="kmeans",
-            n_samples=100, noise_count=None, noise_ratio=None,
+            tmp_path,
+            evaluation_id="ev_" + "a" * 24,
+            algorithm="kmeans",
+            n_samples=100,
+            noise_count=None,
+            noise_ratio=None,
         )
         # Build a DBSCAN manifest with explicit noise / n_samples_used.
         from customer_segmentation.prototype.evaluation.manifest import (
@@ -287,8 +297,7 @@ class TestCompareEvaluations:
             noise_ratio=0.7,
             config_sha256="e" * 64,
             environment=EnvironmentBlock(
-                python="3.14", platform="Linux", release="7",
-                machine="x86_64", key_libraries={}
+                python="3.14", platform="Linux", release="7", machine="x86_64", key_libraries={}
             ),
             log_file="ev_xx.log",
             validation_report=EvaluationValidationReport(all_passed=True),

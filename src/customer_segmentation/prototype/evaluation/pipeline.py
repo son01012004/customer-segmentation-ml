@@ -44,6 +44,7 @@ import os
 import platform
 import shutil
 import sys
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
@@ -96,7 +97,6 @@ from customer_segmentation.prototype.evaluation.storage import (
 
 __all__ = [
     "EvaluationPipelineResult",
-    "Lifecycle",
     "run_evaluation_pipeline",
 ]
 
@@ -142,20 +142,14 @@ LIFECYCLE_CACHED: Final[str] = "CACHED"
 
 def _capture_library_versions() -> dict[str, str]:
     versions: dict[str, str] = {}
-    try:
+    with suppress(Exception):
         versions["numpy"] = np.__version__
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with suppress(Exception):
         versions["pandas"] = pd.__version__
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with suppress(Exception):
         import sklearn  # type: ignore[import-untyped]
 
         versions["scikit-learn"] = sklearn.__version__
-    except Exception:  # noqa: BLE001
-        pass
     return versions
 
 
@@ -197,8 +191,7 @@ def _validate_inputs(
     # the customer key for downstream join.
     if config.validation.exclude_customer_id_from_features and feature_cols is not None:
         leak_cols = [
-            c for c in feature_cols
-            if c.lower() in {k.lower() for k in CUSTOMER_KEYS_TO_STRIP}
+            c for c in feature_cols if c.lower() in {k.lower() for k in CUSTOMER_KEYS_TO_STRIP}
         ]
         if leak_cols:
             checks.append(
@@ -206,8 +199,7 @@ def _validate_inputs(
                     check_id="customer_id_leaked_into_features",
                     passed=False,
                     detail=(
-                        f"CustomerID-like columns resolved into the feature matrix: "
-                        f"{leak_cols}"
+                        f"CustomerID-like columns resolved into the feature matrix: " f"{leak_cols}"
                     ),
                 )
             )
@@ -234,18 +226,14 @@ def _validate_inputs(
         ValidationCheck(
             check_id=f"cluster_labels_has_{customer_key}_optional",
             passed=True,  # Optional; never blocks.
-            detail=(
-                f"present={has_customer_key} (optional, used for downstream join)"
-            ),
+            detail=(f"present={has_customer_key} (optional, used for downstream join)"),
         )
     )
     # Alignment.
     n_X = X.shape[0]
     n_labels = cluster_labels_df.shape[0]
     if n_X == n_labels:
-        checks.append(
-            ValidationCheck(check_id="alignment", passed=True)
-        )
+        checks.append(ValidationCheck(check_id="alignment", passed=True))
     else:
         checks.append(
             ValidationCheck(
@@ -391,8 +379,7 @@ def _make_manifest(
     """
     algorithm = str(clustering_manifest_data.get("algorithm", "unknown"))
     algorithm_family = str(
-        clustering_manifest_data.get("algorithm_family")
-        or _infer_algorithm_family(algorithm)
+        clustering_manifest_data.get("algorithm_family") or _infer_algorithm_family(algorithm)
     )
     feature_set = list(clustering_manifest_data.get("feature_set", []))
     feature_set_sha = _feature_set_sha256(feature_set)
@@ -409,7 +396,7 @@ def _make_manifest(
     )
     hyperparameters = dict(clustering_manifest_data.get("hyperparameters", {}))
     seed_policy = str(clustering_manifest_data.get("seed_policy", "stochastic"))
-    seed = clustering_manifest_data.get("seed", None)
+    seed = clustering_manifest_data.get("seed")
     env = EnvironmentBlock(
         python=sys.version.split()[0],
         platform=platform.system(),
@@ -426,9 +413,7 @@ def _make_manifest(
         feature_set_sha256=feature_set_sha,
         preprocessing_config_sha256=preprocessing_config_sha,
         algorithm=algorithm,
-        algorithm_version=str(
-            clustering_manifest_data.get("algorithm_version", "unknown")
-        ),
+        algorithm_version=str(clustering_manifest_data.get("algorithm_version", "unknown")),
         algorithm_family=algorithm_family,
         n_samples=int(X.shape[0]),
         n_features=int(X.shape[1]),
@@ -485,9 +470,7 @@ def _write_metrics_csv(
 # ---------------------------------------------------------------------------
 
 
-def _prepare_staging(
-    run_dir: Path, *, run_uuid: str
-) -> Path:
+def _prepare_staging(run_dir: Path, *, run_uuid: str) -> Path:
     """Create a staging subdirectory under run_dir."""
     staging = run_dir / f"_staging_{run_uuid}"
     staging.mkdir(parents=True, exist_ok=True)
@@ -590,24 +573,16 @@ def run_evaluation_pipeline(
     try:
         clustering_manifest = read_clustering_manifest(clustering_manifest_path)
     except Exception as exc:
-        raise Dev05PipelineError(
-            f"Failed to read DEV-04 clustering_manifest.json: {exc}"
-        ) from exc
+        raise Dev05PipelineError(f"Failed to read DEV-04 clustering_manifest.json: {exc}") from exc
     clustering_manifest_data = json.loads(clustering_manifest_path.read_text(encoding="utf-8"))
 
     # Look up the experiment_log to confirm status.
-    experiment_log_path = (
-        base_dir.parent / clustering_manifest_data.get("experiment_log_path", "")
-    )
+    experiment_log_path = base_dir.parent / clustering_manifest_data.get("experiment_log_path", "")
 
     # Stage B: read cluster_labels and DEV-03 ML Dataset.
-    cluster_labels_path = base_dir.parent / clustering_manifest_data.get(
-        "cluster_labels_path", ""
-    )
+    cluster_labels_path = base_dir.parent / clustering_manifest_data.get("cluster_labels_path", "")
     if not cluster_labels_path.exists():
-        raise Dev05PipelineError(
-            f"cluster_labels parquet not found: {cluster_labels_path}."
-        )
+        raise Dev05PipelineError(f"cluster_labels parquet not found: {cluster_labels_path}.")
     cluster_labels_df = pd.read_parquet(cluster_labels_path)
 
     # Find DEV-03 ML Dataset via preprocessed_id dir.
@@ -633,21 +608,21 @@ def run_evaluation_pipeline(
         )
     ml_dataset_path = pp_dir / ml_dataset_name
     if not ml_dataset_path.exists():
-        raise Dev05PipelineError(
-            f"DEV-03 ML Dataset parquet not found: {ml_dataset_path}."
-        )
+        raise Dev05PipelineError(f"DEV-03 ML Dataset parquet not found: {ml_dataset_path}.")
     ml_dataset_df = pd.read_parquet(ml_dataset_path)
     feature_set = list(clustering_manifest_data.get("feature_set", []))
     if not feature_set:
         # Fallback: drop CustomerID.
         candidate_cols = [
-            c for c in ml_dataset_df.columns
+            c
+            for c in ml_dataset_df.columns
             if c.lower() not in {k.lower() for k in CUSTOMER_KEYS_TO_STRIP}
         ]
         feature_set = candidate_cols
     # X: subset to feature_set, drop CustomerID columns.
     feature_cols = [
-        c for c in feature_set
+        c
+        for c in feature_set
         if c in ml_dataset_df.columns
         and c.lower() not in {k.lower() for k in CUSTOMER_KEYS_TO_STRIP}
     ]
@@ -683,11 +658,13 @@ def run_evaluation_pipeline(
     psl.stage_end("PASS")
 
     # Compute labels.
-    labels = cluster_labels_df["ClusterLabel"].to_numpy() if "ClusterLabel" in cluster_labels_df.columns else None
+    labels = (
+        cluster_labels_df["ClusterLabel"].to_numpy()
+        if "ClusterLabel" in cluster_labels_df.columns
+        else None
+    )
     if labels is None:
-        raise Dev05PipelineError(
-            "cluster_labels parquet has no ClusterLabel column."
-        )
+        raise Dev05PipelineError("cluster_labels parquet has no ClusterLabel column.")
     n_samples_input = int(X.shape[0])
     noise_count: int | None = None
     noise_ratio: float | None = None
@@ -721,9 +698,7 @@ def run_evaluation_pipeline(
 
     # Stage D: compute metrics.
     psl.stage_start("D")
-    algorithm_family = _infer_algorithm_family(
-        str(clustering_manifest_data.get("algorithm", ""))
-    )
+    algorithm_family = _infer_algorithm_family(str(clustering_manifest_data.get("algorithm", "")))
     result = compute_internal_metrics(
         X,
         labels,
@@ -735,8 +710,12 @@ def run_evaluation_pipeline(
     psl.stage_end("PASS")
 
     # Compute n_samples_used_for_compute.
-    if algorithm_family == "density_based" and effective_noise_policy == "exclude" \
-            and noise_count is not None and noise_count > 0:
+    if (
+        algorithm_family == "density_based"
+        and effective_noise_policy == "exclude"
+        and noise_count is not None
+        and noise_count > 0
+    ):
         n_samples_used_for_compute = n_samples_input - noise_count
     else:
         n_samples_used_for_compute = n_samples_input
@@ -839,11 +818,7 @@ def run_evaluation_pipeline(
     psl.stage_end("PASS")
 
     final_manifest_path = run_dir_final / "evaluation_manifest.json"
-    final_csv_path = (
-        run_dir_final / "metrics_long.csv"
-        if config.storage.emit_metrics_csv
-        else None
-    )
+    final_csv_path = run_dir_final / "metrics_long.csv" if config.storage.emit_metrics_csv else None
 
     return EvaluationPipelineResult(
         evaluation_id=evaluation_id,

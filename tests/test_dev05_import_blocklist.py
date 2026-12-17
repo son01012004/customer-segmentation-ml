@@ -15,17 +15,13 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_DIR = _REPO_ROOT / "src" / "customer_segmentation" / "prototype" / "evaluation"
 _SCRIPTS_DIR = _REPO_ROOT / "scripts"
 
 
 # Forbidden subpackage patterns.
-FORBIDDEN_RESEARCH_SUBPACKAGES = (
-    "customer_segmentation.evaluation",
-)
+FORBIDDEN_RESEARCH_SUBPACKAGES = ("customer_segmentation.evaluation",)
 
 
 # Forbidden submodules inside research core (per plan §6.2).
@@ -70,9 +66,8 @@ def _imports_in_file(path: Path) -> list[tuple[str, str]]:
         if isinstance(node, ast.Import):
             for n in node.names:
                 found.append(("import", n.name))
-        elif isinstance(node, ast.ImportFrom):
-            if node.module:
-                found.append(("from", node.module))
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            found.append(("from", node.module))
     return found
 
 
@@ -85,9 +80,8 @@ class TestForbiddenResearchImports:
                 for forbidden in FORBIDDEN_RESEARCH_SUBPACKAGES:
                     if name == forbidden or name.startswith(forbidden + "."):
                         offenders.append((p, kind, name))
-        assert offenders == [], (
-            "Forbidden research evaluation imports found: "
-            + "\n".join(f"  {p}: {kind} {name}" for p, kind, name in offenders)
+        assert offenders == [], "Forbidden research evaluation imports found: " + "\n".join(
+            f"  {p}: {kind} {name}" for p, kind, name in offenders
         )
 
     def test_no_evaluation_clustering_submodule_imports(self) -> None:
@@ -97,9 +91,10 @@ class TestForbiddenResearchImports:
                 for forbidden in FORBIDDEN_RESEARCH_SUBMODULES:
                     if name == forbidden or name.startswith(forbidden + "."):
                         offenders.append((p, kind, name))
-        assert offenders == [], (
-            "Forbidden research clustering submodule imports found: "
-            + "\n".join(f"  {p}: {kind} {name}" for p, kind, name in offenders)
+        assert (
+            offenders == []
+        ), "Forbidden research clustering submodule imports found: " + "\n".join(
+            f"  {p}: {kind} {name}" for p, kind, name in offenders
         )
 
 
@@ -111,9 +106,8 @@ class TestForbiddenThirdPartyLibs:
                 top = name.split(".")[0]
                 if top in FORBIDDEN_LIBS:
                     offenders.append((p, kind, name))
-        assert offenders == [], (
-            "Forbidden third-party lib imports found: "
-            + "\n".join(f"  {p}: {kind} {name}" for p, kind, name in offenders)
+        assert offenders == [], "Forbidden third-party lib imports found: " + "\n".join(
+            f"  {p}: {kind} {name}" for p, kind, name in offenders
         )
 
 

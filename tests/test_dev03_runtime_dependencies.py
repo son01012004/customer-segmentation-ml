@@ -19,9 +19,22 @@ def _lib_present_in(text: str, lib_name: str) -> bool:
     return False
 
 
+def _project_dependencies() -> str:
+    """Return only the main ``[project].dependencies`` array text.
+
+    Web-stack packages live in the separate ``api`` optional extra; the
+    research core must not depend on them, so the check is scoped to the
+    main dependency list.
+    """
+    text = Path("pyproject.toml").read_text()
+    project = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+    return match.group(1) if match else project
+
+
 def test_dev03_does_not_introduce_new_dependencies() -> None:
     """Inspect pyproject.toml + requirements.txt + configs for new libs."""
-    pyproject = Path("pyproject.toml").read_text()
+    pyproject = _project_dependencies()
     req = Path("requirements.txt").read_text()
     cfg = Path("configs/dev03_preprocessing.yaml").read_text()
 

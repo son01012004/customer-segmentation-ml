@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from customer_segmentation.dataset_management import (
     DatasetNotFound,
-    list_datasets,
     get_dataset,
+    list_datasets,
 )
 from customer_segmentation.dataset_management.importer import (
     ImportRequest,

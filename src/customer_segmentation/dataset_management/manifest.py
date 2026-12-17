@@ -33,10 +33,11 @@ Hard rules
 
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
 
@@ -217,32 +218,36 @@ class Manifest:
 # ---------------------------------------------------------------------------
 
 
-_STABLE_FIELDS: Final[frozenset[str]] = frozenset({
-    "schema_version",
-    "dataset_id",
-    "dataset_scope",
-    "name",
-    "original_filename",
-    "format",
-    "storage",
-    "sha256",
-    "row_count",
-    "column_count",
-    "columns",
-    "missing_summary",
-    "statistics_summary",
-    "validation",
-    "validation_status",
-    "provenance",
-    "research_safety",
-})
+_STABLE_FIELDS: Final[frozenset[str]] = frozenset(
+    {
+        "schema_version",
+        "dataset_id",
+        "dataset_scope",
+        "name",
+        "original_filename",
+        "format",
+        "storage",
+        "sha256",
+        "row_count",
+        "column_count",
+        "columns",
+        "missing_summary",
+        "statistics_summary",
+        "validation",
+        "validation_status",
+        "provenance",
+        "research_safety",
+    }
+)
 
-_RUNTIME_FIELDS: Final[frozenset[str]] = frozenset({
-    "created_utc",
-    "last_seen_utc",
-    "environment",
-    "config_hash",
-})
+_RUNTIME_FIELDS: Final[frozenset[str]] = frozenset(
+    {
+        "created_utc",
+        "last_seen_utc",
+        "environment",
+        "config_hash",
+    }
+)
 
 
 def stable_field_names() -> frozenset[str]:
@@ -304,9 +309,7 @@ def write_manifest(manifest: Manifest, path: Path) -> None:
     """
     path = Path(path)
     if not path.parent.exists():
-        raise ManifestError(
-            f"Cannot write manifest to {path!s}: parent directory does not exist."
-        )
+        raise ManifestError(f"Cannot write manifest to {path!s}: parent directory does not exist.")
     payload = manifest_to_dict(manifest)
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
@@ -317,10 +320,8 @@ def write_manifest(manifest: Manifest, path: Path) -> None:
     except Exception:
         # Best-effort cleanup of partial temp.
         if tmp.exists():
-            try:
+            with contextlib.suppress(OSError):
                 tmp.unlink()
-            except OSError:
-                pass
         raise
 
 
@@ -361,10 +362,25 @@ def read_manifest(path: Path) -> Manifest:
 def _dict_to_manifest(data: Mapping[str, Any]) -> Manifest:
     """Build a :class:`Manifest` from a dict; raises :class:`ManifestError`."""
     required = (
-        "schema_version", "dataset_id", "dataset_scope", "name", "original_filename",
-        "format", "storage", "sha256", "row_count", "column_count", "columns",
-        "missing_summary", "statistics_summary", "validation", "validation_status",
-        "created_utc", "last_seen_utc", "provenance", "research_safety",
+        "schema_version",
+        "dataset_id",
+        "dataset_scope",
+        "name",
+        "original_filename",
+        "format",
+        "storage",
+        "sha256",
+        "row_count",
+        "column_count",
+        "columns",
+        "missing_summary",
+        "statistics_summary",
+        "validation",
+        "validation_status",
+        "created_utc",
+        "last_seen_utc",
+        "provenance",
+        "research_safety",
     )
     for key in required:
         if key not in data:
@@ -433,9 +449,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> Manifest:
             if prov_raw.get("source_relative_path") is not None
             else None
         ),
-        license=(
-            str(prov_raw["license"]) if prov_raw.get("license") is not None else None
-        ),
+        license=(str(prov_raw["license"]) if prov_raw.get("license") is not None else None),
         notes=str(prov_raw["notes"]),
     )
 
@@ -444,9 +458,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> Manifest:
         automatically_promoted_to_research=bool(rs_raw["automatically_promoted_to_research"]),
         scope=str(rs_raw["scope"]),
         appeared_in_research_evidence=bool(rs_raw["appeared_in_research_evidence"]),
-        read_only_paths_unmodified=[
-            str(p) for p in rs_raw.get("read_only_paths_unmodified", [])
-        ],
+        read_only_paths_unmodified=[str(p) for p in rs_raw.get("read_only_paths_unmodified", [])],
     )
 
     return Manifest(
@@ -481,7 +493,7 @@ def _dict_to_manifest(data: Mapping[str, Any]) -> Manifest:
 
 def now_iso() -> str:
     """Return the current UTC time as an ISO-8601 string with a "Z" suffix."""
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def update_last_seen(manifest: Manifest, *, now: str | None = None) -> Manifest:

@@ -1,0 +1,66 @@
+# Full stack: PostgreSQL 16 + FastAPI backend + Nginx (React build).
+#
+#   cp .env.example .env && docker compose up --build
+#
+# UI: http://localhost:8080   API docs: http://localhost:8000/docs
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cs_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cs_password}
+      POSTGRES_DB: ${POSTGRES_DB:-customer_segmentation}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cs_user} -d ${POSTGRES_DB:-customer_segmentation}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      CS_DATABASE_URL: ${CS_DATABASE_URL:-postgresql+psycopg://cs_user:cs_password@db:5432/customer_segmentation}
+      CS_JWT_SECRET: ${CS_JWT_SECRET:-change-me-in-production}
+      CS_JWT_EXPIRE_MINUTES: ${CS_JWT_EXPIRE_MINUTES:-720}
+      CS_MAX_UPLOAD_MB: ${CS_MAX_UPLOAD_MB:-256}
+      CS_JOB_WORKERS: ${CS_JOB_WORKERS:-2}
+      CS_CORS_ORIGINS: ${CS_CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      CS_ADMIN_PASSWORD: ${CS_ADMIN_PASSWORD:-admin123}
+      CS_MARKETER_PASSWORD: ${CS_MARKETER_PASSWORD:-marketer123}
+      CS_BACKEND_HOME: /app/backend/var
+    volumes:
+      - backend_var:/app/backend/var
+      - ./data:/app/data
+      - ./reports:/app/reports
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  backend_var:

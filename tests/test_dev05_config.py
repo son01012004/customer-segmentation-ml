@@ -10,9 +10,9 @@ import yaml
 from customer_segmentation.prototype.evaluation.config_loader import (
     DEFAULT_DEV05_CONFIG_PATH,
     DEV05_CONFIG_TOP_KEY,
+    VALID_LOG_LEVELS,
     Dev05Config,
     Dev05ConfigError,
-    VALID_LOG_LEVELS,
     find_default_dev05_config_path,
     load_dev05_config,
 )

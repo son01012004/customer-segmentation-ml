@@ -21,7 +21,6 @@ from customer_segmentation.prototype.evaluation.scope import (
     MetricStatus,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -86,9 +85,7 @@ def dbscan_with_noise_labels() -> np.ndarray:
 
 
 class TestHappyPath:
-    def test_three_metrics_valid_for_two_clusters(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_three_metrics_valid_for_two_clusters(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
@@ -98,9 +95,7 @@ class TestHappyPath:
             assert entry.value is not None
             assert entry.reason == MetricReason.COMPUTED.value
             assert entry.is_diagnostic_only is False
-            assert entry.lower_is_better == (
-                name == MetricName.DAVIES_BOULDIN.value
-            )
+            assert entry.lower_is_better == (name == MetricName.DAVIES_BOULDIN.value)
 
     def test_silhouette_value_matches_sklearn_direct(
         self, two_cluster_X, two_cluster_labels
@@ -114,9 +109,7 @@ class TestHappyPath:
         assert actual is not None
         assert abs(actual - expected) < 1e-6
 
-    def test_dbi_value_matches_sklearn_direct(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_dbi_value_matches_sklearn_direct(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
@@ -125,9 +118,7 @@ class TestHappyPath:
         assert actual is not None
         assert abs(actual - expected) < 1e-6
 
-    def test_ch_value_matches_sklearn_direct(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_ch_value_matches_sklearn_direct(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
@@ -136,9 +127,7 @@ class TestHappyPath:
         assert actual is not None
         assert abs(actual - expected) < 1e-6
 
-    def test_silhouette_in_minus_1_1_range(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_silhouette_in_minus_1_1_range(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
@@ -179,9 +168,9 @@ class TestDBSCANNoise:
             noise_policy="exclude",
         )
         for name, entry in result.entries.items():
-            assert entry.reason == MetricReason.DBSCAN_NOISE_EXCLUDED.value, (
-                f"{name}: {entry.reason}"
-            )
+            assert (
+                entry.reason == MetricReason.DBSCAN_NOISE_EXCLUDED.value
+            ), f"{name}: {entry.reason}"
             assert entry.status == MetricStatus.VALID_VALUE.value
 
     def test_exclude_values_match_sklearn_on_filtered_subset(
@@ -206,9 +195,7 @@ class TestDBSCANNoise:
             assert actual is not None
             assert abs(actual - expected) < 1e-6, f"{name}: {actual} vs {expected}"
 
-    def test_include_does_not_filter(
-        self, dbscan_with_noise_X, dbscan_with_noise_labels
-    ) -> None:
+    def test_include_does_not_filter(self, dbscan_with_noise_X, dbscan_with_noise_labels) -> None:
         """noise_policy='include' passes labels as-is to sklearn."""
         result = compute_internal_metrics(
             dbscan_with_noise_X,
@@ -221,13 +208,11 @@ class TestDBSCANNoise:
         # silhouette should compute.
         # The reason is COMPUTED (not DBSCAN_NOISE_EXCLUDED) since no filter
         # was applied.
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             if entry.status == MetricStatus.VALID_VALUE.value:
                 assert entry.reason == MetricReason.COMPUTED.value
 
-    def test_all_noise_returns_not_applicable(
-        self, two_cluster_X
-    ) -> None:
+    def test_all_noise_returns_not_applicable(self, two_cluster_X) -> None:
         all_noise_labels = -np.ones(two_cluster_X.shape[0], dtype=int)
         result = compute_internal_metrics(
             two_cluster_X,
@@ -235,7 +220,7 @@ class TestDBSCANNoise:
             algorithm_family="density_based",
             noise_policy="exclude",
         )
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.NOT_APPLICABLE.value
             assert entry.reason == MetricReason.ALL_NOISE.value
             assert entry.value is None
@@ -251,7 +236,7 @@ class TestDBSCANNoise:
             noise_policy="exclude",  # ignored
         )
         # If compute succeeds, reason is COMPUTED.
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             if entry.status == MetricStatus.VALID_VALUE.value:
                 assert entry.reason == MetricReason.COMPUTED.value
 
@@ -262,77 +247,55 @@ class TestDBSCANNoise:
 
 
 class TestEdgeCases:
-    def test_single_cluster_not_applicable(
-        self, two_cluster_X
-    ) -> None:
+    def test_single_cluster_not_applicable(self, two_cluster_X) -> None:
         labels = np.zeros(two_cluster_X.shape[0], dtype=int)
         result = compute_internal_metrics(two_cluster_X, labels, algorithm_family="hard")
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.NOT_APPLICABLE.value
             assert entry.reason == MetricReason.SINGLE_CLUSTER.value
             assert entry.value is None
 
-    def test_alignment_error_when_X_too_short(
-        self, two_cluster_labels
-    ) -> None:
+    def test_alignment_error_when_X_too_short(self, two_cluster_labels) -> None:
         X_short = np.array([[1.0, 1.0]] * 5)
-        result = compute_internal_metrics(
-            X_short, two_cluster_labels, algorithm_family="hard"
-        )
-        for name, entry in result.entries.items():
+        result = compute_internal_metrics(X_short, two_cluster_labels, algorithm_family="hard")
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.COMPUTATION_ERROR.value
             assert entry.reason == MetricReason.ALIGNMENT_ERROR.value
             assert entry.value is None
 
-    def test_alignment_error_when_labels_too_short(
-        self, two_cluster_X
-    ) -> None:
+    def test_alignment_error_when_labels_too_short(self, two_cluster_X) -> None:
         labels_short = np.array([0, 0, 0, 0, 1, 1, 1])
-        result = compute_internal_metrics(
-            two_cluster_X, labels_short, algorithm_family="hard"
-        )
-        for name, entry in result.entries.items():
+        result = compute_internal_metrics(two_cluster_X, labels_short, algorithm_family="hard")
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.COMPUTATION_ERROR.value
             assert entry.reason == MetricReason.ALIGNMENT_ERROR.value
 
-    def test_nan_input_computation_error(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_nan_input_computation_error(self, two_cluster_X, two_cluster_labels) -> None:
         X_nan = two_cluster_X.copy()
         X_nan[0, 0] = float("nan")
-        result = compute_internal_metrics(
-            X_nan, two_cluster_labels, algorithm_family="hard"
-        )
-        for name, entry in result.entries.items():
+        result = compute_internal_metrics(X_nan, two_cluster_labels, algorithm_family="hard")
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.COMPUTATION_ERROR.value
             assert entry.reason == MetricReason.NAN_OR_INF_INPUT.value
 
-    def test_inf_input_computation_error(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_inf_input_computation_error(self, two_cluster_X, two_cluster_labels) -> None:
         X_inf = two_cluster_X.copy()
         X_inf[0, 0] = float("inf")
-        result = compute_internal_metrics(
-            X_inf, two_cluster_labels, algorithm_family="hard"
-        )
-        for name, entry in result.entries.items():
+        result = compute_internal_metrics(X_inf, two_cluster_labels, algorithm_family="hard")
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.COMPUTATION_ERROR.value
             assert entry.reason == MetricReason.NAN_OR_INF_INPUT.value
 
-    def test_each_sample_own_cluster_not_applicable(
-        self, two_cluster_X
-    ) -> None:
+    def test_each_sample_own_cluster_not_applicable(self, two_cluster_X) -> None:
         """n_samples unique labels triggers sklearn ValueError → NOT_APPLICABLE."""
         labels = np.arange(two_cluster_X.shape[0], dtype=int)
         result = compute_internal_metrics(two_cluster_X, labels, algorithm_family="hard")
         # sklearn raises "Number of labels is N. ..., greater than number of samples"
         # ValueError → mapped to INSUFFICIENT_CLUSTERS (NOT_APPLICABLE).
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.NOT_APPLICABLE.value
 
-    def test_empty_input_after_filter(
-        self, two_cluster_X
-    ) -> None:
+    def test_empty_input_after_filter(self, two_cluster_X) -> None:
         """DBSCAN all noise → empty after filter → ALL_NOISE NOT_APPLICABLE."""
         labels = -np.ones(two_cluster_X.shape[0], dtype=int)
         result = compute_internal_metrics(
@@ -341,7 +304,7 @@ class TestEdgeCases:
             algorithm_family="density_based",
             noise_policy="exclude",
         )
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.NOT_APPLICABLE.value
             assert entry.reason == MetricReason.ALL_NOISE.value
 
@@ -360,25 +323,21 @@ class TestConfigValidation:
             two_cluster_labels,
             algorithm_family="not_a_family",
         )
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.MISSING.value
             assert entry.reason == MetricReason.ALGORITHM_FAMILY_NOT_SUPPORTED.value
 
-    def test_unknown_noise_policy_returns_missing(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_unknown_noise_policy_returns_missing(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X,
             two_cluster_labels,
             algorithm_family="hard",
             noise_policy="drop_all",
         )
-        for name, entry in result.entries.items():
+        for _name, entry in result.entries.items():
             assert entry.status == MetricStatus.MISSING.value
 
-    def test_metric_set_subset_returns_missing(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_metric_set_subset_returns_missing(self, two_cluster_X, two_cluster_labels) -> None:
         """Metric not in user metric_set → MISSING entry."""
         result = compute_internal_metrics(
             two_cluster_X,
@@ -397,22 +356,14 @@ class TestConfigValidation:
 
 
 class TestDefensiveCopies:
-    def test_input_X_not_mutated(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_input_X_not_mutated(self, two_cluster_X, two_cluster_labels) -> None:
         original = two_cluster_X.copy()
-        _ = compute_internal_metrics(
-            two_cluster_X, two_cluster_labels, algorithm_family="hard"
-        )
+        _ = compute_internal_metrics(two_cluster_X, two_cluster_labels, algorithm_family="hard")
         np.testing.assert_array_equal(two_cluster_X, original)
 
-    def test_input_labels_not_mutated(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_input_labels_not_mutated(self, two_cluster_X, two_cluster_labels) -> None:
         original = two_cluster_labels.copy()
-        _ = compute_internal_metrics(
-            two_cluster_X, two_cluster_labels, algorithm_family="hard"
-        )
+        _ = compute_internal_metrics(two_cluster_X, two_cluster_labels, algorithm_family="hard")
         np.testing.assert_array_equal(two_cluster_labels, original)
 
     def test_dbscan_noise_filter_does_not_modify_input(
@@ -436,9 +387,7 @@ class TestDefensiveCopies:
 
 
 class TestOutputInvariants:
-    def test_value_none_iff_status_not_valid(
-        self, two_cluster_X
-    ) -> None:
+    def test_value_none_iff_status_not_valid(self, two_cluster_X) -> None:
         """For every entry, value is None iff status != VALID_VALUE."""
         # Single cluster → all NOT_APPLICABLE
         labels = np.zeros(two_cluster_X.shape[0], dtype=int)
@@ -447,27 +396,21 @@ class TestOutputInvariants:
             assert entry.value is None
             assert entry.status != MetricStatus.VALID_VALUE.value
 
-    def test_metric_set_closed_three_metrics(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_metric_set_closed_three_metrics(self, two_cluster_X, two_cluster_labels) -> None:
         """Output must have exactly the 3 metric names."""
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
         assert set(result.entries.keys()) == METRIC_NAMES
 
-    def test_is_diagnostic_only_always_false(
-        self, two_cluster_X, two_cluster_labels
-    ) -> None:
+    def test_is_diagnostic_only_always_false(self, two_cluster_X, two_cluster_labels) -> None:
         result = compute_internal_metrics(
             two_cluster_X, two_cluster_labels, algorithm_family="hard"
         )
         for entry in result.entries.values():
             assert entry.is_diagnostic_only is False
 
-    def test_no_fake_default_values(
-        self, two_cluster_X
-    ) -> None:
+    def test_no_fake_default_values(self, two_cluster_X) -> None:
         """No 0 or -1 substitution for missing values."""
         labels = np.zeros(two_cluster_X.shape[0], dtype=int)
         result = compute_internal_metrics(two_cluster_X, labels, algorithm_family="hard")

@@ -62,9 +62,7 @@ def _make_manifest(tmp_path: Path, *, sha: str = "a" * 64) -> Manifest:
             },
         ),
         validation=ValidationBlock(
-            file_level=ValidationCategory(
-                result="PASS", errors=[], warnings=[], stats={}
-            ),
+            file_level=ValidationCategory(result="PASS", errors=[], warnings=[], stats={}),
             structural=ValidationCategory(
                 result="PASS", errors=[], warnings=[], stats={"row_count": 10}
             ),
@@ -135,8 +133,10 @@ def test_write_atomic_no_partial_on_failure(tmp_path: Path) -> None:
 
     orig = m_mod.json.dump
     try:
+
         def boom(*args, **kwargs):
             raise RuntimeError("disk full")
+
         m_mod.json.dump = boom  # type: ignore[assignment]
         with pytest.raises(RuntimeError):
             write_manifest(m, target)

@@ -9,6 +9,7 @@ can be created with ``getChild(...)`` for finer granularity).
 from __future__ import annotations
 
 import logging
+from contextlib import suppress
 from pathlib import Path
 from typing import Any, Final
 
@@ -23,9 +24,7 @@ __all__ = [
 
 DEV05_LOGGER_NAME: Final[str] = "customer_segmentation.prototype.evaluation"
 
-_DEFAULT_FORMAT: Final[str] = (
-    "%(asctime)s | %(levelname)-8s | %(name)s | %(stage)s | %(message)s"
-)
+_DEFAULT_FORMAT: Final[str] = "%(asctime)s | %(levelname)-8s | %(name)s | %(stage)s | %(message)s"
 
 
 class _StageFilter(logging.Filter):
@@ -105,9 +104,7 @@ class PerStageLogger:
 
     def stage_start(self, new_stage: str) -> None:
         """Log a stage start event and switch the active stage."""
-        self._logger.info(
-            f"Stage {new_stage} start", extra={"stage": new_stage}
-        )
+        self._logger.info(f"Stage {new_stage} start", extra={"stage": new_stage})
         self._stage = new_stage
 
     def stage_end(self, outcome: str = "PASS") -> None:
@@ -139,12 +136,8 @@ def finalize_logging(logger: logging.Logger | None = None) -> None:
     if logger is None:
         logger = get_logger()
     for h in list(logger.handlers):
-        try:
+        with suppress(Exception):
             h.flush()
-        except Exception:  # noqa: BLE001
-            pass
-        try:
+        with suppress(Exception):
             h.close()
-        except Exception:  # noqa: BLE001
-            pass
         logger.removeHandler(h)

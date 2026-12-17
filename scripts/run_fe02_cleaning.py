@@ -67,6 +67,10 @@ from customer_segmentation.data.loader import (  # noqa: E402
     list_sheet_names,
     load_raw_transactions,
 )
+from customer_segmentation.data.schema_mapper import (  # noqa: E402
+    SchemaMapper,
+    load_mapping_config,
+)
 from customer_segmentation.preprocessing.cleaning import (  # noqa: E402
     PipelineConfig,
     build_rule_inventory,
@@ -220,6 +224,7 @@ def run_pipeline(
     write_csv: bool = True,
     config: PipelineConfig | None = None,
     preprocessing_config_path: Path | None = None,
+    schema_mapping: SchemaMapper | dict[str, str | None] | None = None,
 ) -> dict:
     """Run the FE-02 cleaning pipeline end-to-end.
 
@@ -270,6 +275,26 @@ def run_pipeline(
     if sheet_names[0] != PRIMARY_SHEET:
         print(f"[FE-02] NOTE: primary sheet is {sheet_names[0]!r}, " f"expected {PRIMARY_SHEET!r}")
     df_raw = load_raw_transactions(primary_path, sheet_name=sheet_names[0])
+
+    # --------------------------------------------------------------
+    # 1b. Normalise the source schema onto the canonical raw schema.
+    # --------------------------------------------------------------
+    # The UCI Online Retail file already uses canonical names, so the
+    # mapper is a no-op for it. For any other e-commerce dataset
+    # (Olist, crawled, synthetic with different headers) this renames
+    # columns to the canonical contract the rest of the pipeline speaks.
+    if schema_mapping is not None:
+        mapper = (
+            schema_mapping
+            if isinstance(schema_mapping, SchemaMapper)
+            else SchemaMapper(schema_mapping)
+        )
+        df_raw, mapping_report = mapper.map_dataframe(df_raw)
+        _write_json(report_dir / "schema_mapping.json", mapping_report.to_dict())
+        print(
+            f"[FE-02] schema mapped: {len(mapping_report.resolved)} resolved, "
+            f"{len(mapping_report.derived)} derived"
+        )
 
     overview_raw = basic_overview(df_raw)
 
@@ -1121,6 +1146,16 @@ def _build_argparser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip writing the CSV mirror of the cleaned dataset.",
     )
+    p.add_argument(
+        "--schema-mapping",
+        type=Path,
+        default=None,
+        help=(
+            "Optional YAML/JSON column-mapping file for datasets whose raw "
+            "headers differ from the canonical UCI schema. See "
+            "configs/schema_mapping_example.yaml."
+        ),
+    )
     return p
 
 
@@ -1128,12 +1163,14 @@ def main(argv: list[str] | None = None) -> None:
     args = _build_argparser().parse_args(argv)
     primary_path = args.primary_dir / PRIMARY_FILENAME
     print(f"[FE-02] loading primary: {primary_path}")
+    schema_mapping = load_mapping_config(args.schema_mapping) if args.schema_mapping else None
     summary = run_pipeline(
         primary_path=primary_path,
         processed_dir=args.processed_dir,
         report_dir=args.report_dir,
         write_csv=not args.no_csv,
         preprocessing_config_path=args.config,
+        schema_mapping=schema_mapping,
     )
     print(
         f"[FE-02] cleaning done: {summary['rows_in']:,} → {summary['rows_out']:,} "

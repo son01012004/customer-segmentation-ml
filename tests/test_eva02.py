@@ -720,8 +720,8 @@ class TestQuality:
         # would underflow for rows 0 and 1; the signed-int code
         # correctly reports |diff| = 2 for both rows.
         metrics = {
-            "silhouette": [0.10, 0.20, 0.30],         # rank 3, 2, 1
-            "davies_bouldin": [1.00, 2.00, 3.00],     # rank 1, 2, 3
+            "silhouette": [0.10, 0.20, 0.30],  # rank 3, 2, 1
+            "davies_bouldin": [1.00, 2.00, 3.00],  # rank 1, 2, 3
             "calinski_harabasz": [100.0, 200.0, 300.0],  # rank 1, 2, 3
         }
         for i in range(3):
@@ -772,9 +772,7 @@ class TestQuality:
         row0 = out.loc[out["experiment_id"] == "regression-row-0"].iloc[0]
         assert int(row0["rank_silhouette"]) == 3
         assert int(row0["rank_davies_bouldin"]) == 1
-        diff = abs(
-            int(row0["rank_silhouette"]) - int(row0["rank_davies_bouldin"])
-        )
+        diff = abs(int(row0["rank_silhouette"]) - int(row0["rank_davies_bouldin"]))
         assert diff == 2
         assert diff < (1 << 63)
         # 2 > rank_tolerance=1, so the row IS flagged — but the flag
@@ -799,9 +797,7 @@ class TestQuality:
         row2 = out.loc[out["experiment_id"] == "regression-row-2"].iloc[0]
         assert int(row2["rank_silhouette"]) == 1
         assert int(row2["rank_davies_bouldin"]) == 3
-        diff2 = abs(
-            int(row2["rank_silhouette"]) - int(row2["rank_davies_bouldin"])
-        )
+        diff2 = abs(int(row2["rank_silhouette"]) - int(row2["rank_davies_bouldin"]))
         assert diff2 == 2
         assert diff2 < (1 << 63)
         assert bool(row2["conflict_with_secondary"])

@@ -274,6 +274,7 @@ class TestClusteringPipelineOnCanonicalLayout:
         from customer_segmentation.prototype.clustering import (
             run_clustering_pipeline,
         )
+
         # ``storage_root`` is ``tmp_path / "datasets"`` — exactly matches
         # ``configs/dev02_dataset_management.yaml::dataset_management.storage_root``.
         storage_root = tmp_path / "datasets"

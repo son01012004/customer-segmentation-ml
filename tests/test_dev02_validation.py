@@ -8,6 +8,8 @@ import pytest
 
 from customer_segmentation.dataset_management.scope import (
     ValidationResult as _VR,
+)
+from customer_segmentation.dataset_management.scope import (
     ValidationStatus as _VS,
 )
 from customer_segmentation.dataset_management.validation import (
@@ -18,7 +20,6 @@ from customer_segmentation.dataset_management.validation import (
     map_to_lifecycle,
     run_validation,
 )
-
 
 # ---------------------------------------------------------------------------
 # aggregate / map_to_lifecycle
@@ -39,9 +40,7 @@ def test_aggregate_warning_in_data_quality() -> None:
     block = ValidationBlock(
         file_level=CategoryResult(result="PASS"),
         structural=CategoryResult(result="PASS"),
-        data_quality=CategoryResult(
-            result="WARNING", warnings=["NaN in 1 column."]
-        ),
+        data_quality=CategoryResult(result="WARNING", warnings=["NaN in 1 column."]),
     )
     assert aggregate(block) == _VR.WARNING.value
     assert map_to_lifecycle(aggregate(block)) == _VS.VALID.value
@@ -50,9 +49,7 @@ def test_aggregate_warning_in_data_quality() -> None:
 def test_aggregate_warning_in_structural() -> None:
     block = ValidationBlock(
         file_level=CategoryResult(result="PASS"),
-        structural=CategoryResult(
-            result="WARNING", warnings=["Column 'x' is all-NULL."]
-        ),
+        structural=CategoryResult(result="WARNING", warnings=["Column 'x' is all-NULL."]),
         data_quality=CategoryResult(result="PASS"),
     )
     assert aggregate(block) == _VR.WARNING.value
@@ -61,12 +58,8 @@ def test_aggregate_warning_in_structural() -> None:
 def test_aggregate_fail_dominates_warning() -> None:
     block = ValidationBlock(
         file_level=CategoryResult(result="PASS"),
-        structural=CategoryResult(
-            result="FAIL", errors=["row_count == 0."]
-        ),
-        data_quality=CategoryResult(
-            result="WARNING", warnings=["NaN in 1 column."]
-        ),
+        structural=CategoryResult(result="FAIL", errors=["row_count == 0."]),
+        data_quality=CategoryResult(result="WARNING", warnings=["NaN in 1 column."]),
     )
     assert aggregate(block) == _VR.FAIL.value
     assert map_to_lifecycle(aggregate(block)) == _VS.FAILED.value
@@ -74,9 +67,7 @@ def test_aggregate_fail_dominates_warning() -> None:
 
 def test_aggregate_file_level_fail() -> None:
     block = ValidationBlock(
-        file_level=CategoryResult(
-            result="FAIL", errors=["file not found"]
-        ),
+        file_level=CategoryResult(result="FAIL", errors=["file not found"]),
         structural=CategoryResult(result="PASS"),
         data_quality=CategoryResult(result="PASS"),
     )

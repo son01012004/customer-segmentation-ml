@@ -15,9 +15,7 @@ Hard constraints (AGENTS.md §2 / EVA-03 PENDING_REVIEW notes):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
-
+from dataclasses import dataclass
 
 # Forward imports kept minimal to avoid circular dependencies at import time.
 

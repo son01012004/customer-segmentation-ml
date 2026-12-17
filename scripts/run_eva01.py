@@ -40,8 +40,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 # Ensure ``src/`` is on sys.path so ``customer_segmentation`` is importable
 # when running directly via ``python scripts/run_eva01.py``.
@@ -50,7 +50,7 @@ _SRC = _REPO_ROOT / "src"
 if _SRC.exists() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from customer_segmentation.evaluation.experiment_results.repository import (
+from customer_segmentation.evaluation.experiment_results.repository import (  # noqa: E402
     DEFAULT_OUTPUT_DIR,
     DEFAULT_REPORTS_DIR,
     ExperimentResultRepository,
@@ -205,7 +205,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # --- Strict check ---
     if args.strict:
         anomalies = (
-            report.n_missing + report.n_invalid
+            report.n_missing
+            + report.n_invalid
             + len(report.duplicate_exact)
             + len(report.duplicate_by_intent)
             + len(report.inconsistent_conditions)

@@ -79,6 +79,19 @@ def _lib_present(text: str, lib_name: str) -> bool:
     return False
 
 
+def _project_dependencies() -> str:
+    """Return only the main ``[project].dependencies`` array text.
+
+    Web-stack packages live in the separate ``api`` optional extra; the
+    research core must not depend on them, so the check is scoped to the
+    main dependency list.
+    """
+    text = Path("pyproject.toml").read_text()
+    project = text.split("[project]", 1)[1].split("\n[", 1)[0]
+    match = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+    return match.group(1) if match else project
+
+
 # ---------------------------------------------------------------------------
 # Static tests
 # ---------------------------------------------------------------------------
@@ -87,7 +100,7 @@ def _lib_present(text: str, lib_name: str) -> bool:
 @pytest.mark.parametrize("lib_name", FORBIDDEN_LIBS)
 def test_forbidden_lib_not_a_dependency(lib_name: str) -> None:
     """pyproject.toml + requirements.txt must not declare a forbidden lib."""
-    pyproject = Path("pyproject.toml").read_text()
+    pyproject = _project_dependencies()
     req_file = _REPO_ROOT / "requirements.txt"
     req = req_file.read_text() if req_file.exists() else ""
     assert not _lib_present(
