@@ -88,7 +88,7 @@ Cột *Thực tế* lấy từ assertion trong mã test (đã PASS trong 3,716 t
 | BB-18 | U | CSV 5k dòng, header tiếng Việt, text tiếng Việt, **UTF-8 BOM** (`utf-8-sig`) + mapping tường minh | Upload OK, `SchemaMapper` không lỗi encoding, job phân cụm SUCCEEDED với metric hữu hạn | `rows=5000`, `mapping_source=explicit`, `unmapped_canonical=[]`, K-Means + FCM `SUCCESS`, silhouette hữu hạn | **200 → 202 → SUCCEEDED** | PASS |
 | BB-19 | A | JWT hợp lệ nhưng **sửa 1 ký tự chữ ký** (tampered) | Từ chối ở mọi endpoint cần auth | `GET /api/datasets`, `/api/auth/me` đều 401; token gốc vẫn 200 | **401** | PASS |
 | BB-20 | D | Xoá dataset đã có job/run/metrics/segments/campaigns | Không ném lỗi khoá ngoại, xoá lần 2 trả 404 sạch | `DELETE` → 204, lần 2 → 404 | **204 / 404** | PASS (phát hiện BUG-04) |
-| BB-21 | D | Sau khi xoá dataset, dữ liệu phụ thuộc phải được dọn (cascade) | `jobs/runs/metrics/segments/campaigns` = 0, `GET /results/{run_id}` = 404 | Còn nguyên dữ liệu mồ côi; result JSON vẫn đọc được | **204 nhưng dữ liệu còn** | **XFAIL** (BUG-04 mở) |
+| BB-21 | D | Sau khi xoá dataset, dữ liệu phụ thuộc phải được dọn (cascade) | `jobs/runs/metrics/segments/campaigns/datasets` = 0, `GET /results/{run_id}` = 404, không còn JSON trên đĩa | `jobs/runs/metrics/segments/campaigns/datasets` = 0; `/results` rỗng; `/results/{run_id}` = 404; thư mục result đã xoá | **204 + DB/đĩa sạch** | PASS |
 | BB-22 | D | Ingestion nạp 2 lần cùng nội dung (2 tên file khác nhau) | Index SHA-256 chỉ 1 batch; audit ghi lần 1 `stored`, lần 2 `duplicate` | `len(_index.json)==1`, 1 `data.parquet`, audit `[False, True]` | **200** | PASS |
 
 > Ghi chú ánh xạ: các test trong mã không đánh số `BB-xx` từng dòng; ID ở đây được gán theo thứ tự nhóm trong file để tham chiếu trong báo cáo. Nhóm "Advanced RBAC" trong mã ứng BB-08..BB-12, dữ liệu bẩn BB-13..BB-15, error BB-16, concurrency BB-17; BB-18..BB-22 thuộc Phase E2 trong `tests/backend/test_e2_edge_cases.py`.
@@ -108,7 +108,7 @@ pie title Phân bố 22 black-box cases theo nhóm
 
 ## 4. Nhật ký lỗi (Bug Log)
 
-Ba lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã được sửa. BUG-01 và BUG-02 là lỗi **thật của hệ thống**, BUG-03 là lỗi **của test** (flake).
+Bốn lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã được sửa. BUG-01, BUG-02 và BUG-04 là lỗi **thật của hệ thống**, BUG-03 là lỗi **của test** (flake).
 
 ### BUG-01 · File không map được schema vẫn được lưu (HTTP 200)
 
@@ -144,7 +144,7 @@ Ba lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã �
 | **Cách sửa** | Chờ **heading kết quả** đã render thay vì badge job (assert trên trạng thái bền của UI). |
 | **Test hồi quy** | `test_admin_flow` trong `tests/e2e/test_user_flows.py` (và script `capture_std_screenshots.py` Phase C chờ heading "Algorithm comparison"). |
 
-### BUG-04 · Xoá dataset không dọn dữ liệu phụ thuộc trong DB (mở)
+### BUG-04 · Xoá dataset không dọn dữ liệu phụ thuộc trong DB (đã sửa)
 
 | Trường | Nội dung |
 | --- | --- |
@@ -152,9 +152,10 @@ Ba lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã �
 | **Mức độ nghiêm trọng** | **Trung bình** — không mất dữ liệu, nhưng gây dữ liệu mồ côi, sai lệch thống kê và rò rỉ kết quả đã xoá. |
 | **Cách tái hiện** | Upload CSV → `POST /api/jobs/run` → chờ SUCCEEDED → `DELETE /api/datasets/{id}` → kiểm tra bảng DB và `/api/results`. |
 | **Nguyên nhân gốc** | (1) Endpoint xoá chỉ `shutil.rmtree` thư mục dataset, không xoá bản ghi DB. (2) `POST /api/jobs/run` lưu `dataset_id=None` trên `jobs`/`runs`, nên không có FK nào nối run với dataset để có thể cascade. |
-| **Cách sửa đề xuất** | Truyền `dataset_pk` thật khi tạo job/run; thêm `ON DELETE CASCADE` (hoặc xoá tường minh theo thứ tự campaign → segment → metric → run → job → dataset) và xoá cả result JSON. |
-| **Test hồi quy** | BB-20 (`test_delete_dataset_with_dependents_does_not_raise`) + BB-21 (`test_delete_dataset_cascades_dependents`, `xfail(strict=True)` cho tới khi sửa). |
-| **Trạng thái** | `OPEN` — Phase E2 ghi nhận, **không tự sửa** vì đụng tới hành vi API/DB ngoài scope audit. |
+| **Cách sửa** | (1) `POST /api/datasets/upload` lưu `dataset_pk` (khóa chính DB) vào `meta.json`; `POST /api/jobs/run` đọc `dataset_pk` và truyền vào `create_job` / `persist_run_result` (không còn `dataset_id=None`), `result_path` cũng được lưu. (2) `DELETE /api/datasets/{id}` gọi `repository.delete_dataset_cascade` xoá tường minh theo thứ tự `marketing_campaigns → segments → metrics → runs → jobs → datasets`, sau đó xoá các result JSON trong `backend/var/results/<run_id>/`, JSON job trong `backend/var/jobs/<job_id>/` và thư mục dataset trên đĩa. Dùng xoá tường minh thay vì `ON DELETE CASCADE` để không phải migrate schema và để SQLite (không bật FK enforcement mặc định) cũng đúng. |
+| **Test hồi quy** | BB-20 (`test_delete_dataset_with_dependents_does_not_raise`) + BB-21 (`test_delete_dataset_cascades_dependents`, đã bỏ `xfail`). |
+| **Xác minh sau sửa** | `pytest tests/backend -q` → **49 passed, 0 xfail**; BB-21 kiểm tra `datasets/jobs/runs/metrics/segments/campaigns == 0`, `GET /api/results` rỗng, `GET /api/results/{run_id}` = 404 và thư mục result JSON không còn trên đĩa. |
+| **Trạng thái** | `FIXED` (Peer-Review Hardening · Phase 3). |
 
 > **Bài học khoa học:** BUG-03 nhắc rằng "test đỏ" không luôn nghĩa "hệ thống sai". Phân biệt *lỗi sản phẩm* với *lỗi test* là một bước bắt buộc trước khi kết luận. BUG-04 là ví dụ ngược lại: test "xoá thành công" (204) vẫn có thể che dữ liệu mồ côi nếu chỉ kiểm mã HTTP mà không kiểm trạng thái DB.
 
@@ -165,14 +166,14 @@ Ba lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đã �
 | Chỉ số | Giá trị |
 | --- | --- |
 | Test case black-box đã chạy | 22 nhóm hành vi (49 test trong `tests/backend`) |
-| Kết quả | **21 PASS · 1 XFAIL** (BB-21 = BUG-04 mở) |
+| Kết quả | **22 PASS · 0 XFAIL** (BB-21 = BUG-04 đã sửa) |
 | Mã HTTP được khẳng định | 200, 202, 204, 400, 401, 403, 404, 422 + trạng thái job SUCCEEDED/FAILED |
-| Lỗi thật phát hiện | **3** (BUG-01 Cao, BUG-02 Trung bình — đã sửa; BUG-04 Trung bình — mở) |
+| Lỗi thật phát hiện | **3** (BUG-01 Cao, BUG-02 Trung bình, BUG-04 Trung bình) — cả ba đã sửa |
 | Flake test | **1** (BUG-03) — đã sửa |
 | Lỗ hổng dữ liệu bẩn | Không còn: metric hữu hạn trên dữ liệu returns/giá 0/NA; CSV tiếng Việt BOM (BB-18) map đúng |
 | Race condition | Không phát hiện ở 2 job song song |
 
-**Kết luận:** API bền vững trước đầu vào xấu, phân quyền chặt (marketer không ghi được bất cứ đâu), xử lý lỗi nhất quán (400 vs 422 vs 401 vs 403 vs 404 phân biệt đúng ngữ nghĩa), và idempotent khi chạy lại. Còn một điểm hở đã ghi nhận: xoá dataset chưa dọn dữ liệu phụ thuộc trong DB (BUG-04).
+**Kết luận:** API bền vững trước đầu vào xấu, phân quyền chặt (marketer không ghi được bất cứ đâu), xử lý lỗi nhất quán (400 vs 422 vs 401 vs 403 vs 404 phân biệt đúng ngữ nghĩa), và idempotent khi chạy lại. Điểm hở trước đây (xoá dataset chưa dọn dữ liệu phụ thuộc trong DB) đã được đóng ở Phase 3: xoá dataset giờ cascade cả DB lẫn artifact JSON trên đĩa (BUG-04).
 
 ---
 

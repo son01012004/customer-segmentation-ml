@@ -1,7 +1,7 @@
 # Report Pack · Bộ hồ sơ báo cáo NCKH
 
 > **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
-> **Cập nhật:** 2026-12-18 (Phase E2: lint 0 lỗi, test biên mới, kiểm chứng Docker PostgreSQL) · **Tổng:** 70 tài liệu/bảng/hình gộp + 21 file hình đơn lẻ + 2 file số liệu thô
+> **Cập nhật:** 2026-12-18 (Peer-Review Hardening Phase 1–3 hoàn tất: kiểm định thống kê, data lineage 7 bộ, sửa BUG-04 cascade delete) · **Tổng:** 70 tài liệu/bảng/hình gộp + 21 file hình đơn lẻ + 2 file số liệu thô
 
 Bộ hồ sơ tài liệu phục vụ viết **báo cáo NCKH / đồ án / bài báo quốc tế**. Mỗi thư mục ứng với một sản phẩm tài liệu phần mềm chuẩn: user stories → SRS → SDD → STD → POC, cộng kho asset bảng/hình.
 
@@ -33,11 +33,13 @@ docs/report_pack/
 │   ├── poc_summary.md                 # Mục tiêu PoC + Success Criteria
 │   ├── dataset_analysis.md            # Phân tích 7 bộ dữ liệu
 │   ├── benchmark_interpretation.md    # Diễn giải 5×7 + bảng khuyến nghị
+│   ├── statistical_validation.md     # Peer-review hardening: size distribution, multi-seed, Friedman/Wilcoxon, ablation
+│   ├── data_lineage_per_dataset.md   # Data lineage 7 bộ: adapter · cleaning · features · ma trận đối chiếu
 │   └── marketing_implications.md      # Archetype → chiến lược + giới hạn
 └── 06_assets/
     ├── metrics_raw_for_plotting.md      # số liệu thô đầy đủ để tự vẽ lại hình
     ├── metrics_raw_for_plotting.csv     # bản CSV import Excel/Origin/R/Matplotlib
-    ├── tables/                        # 31 file: benchmark_{all,per-dataset,k_selection}.{csv,md,tex} + run.json
+    ├── tables/                        # benchmark_{all,per-dataset,k_selection}.{csv,md,tex} + run.json + 4 bảng hardening (size distribution, multi-seed, statistical tests, ablation)
     └── figures/                       # 12 hình gộp (4 hình × {pdf,svg,png 300 DPI})
         └── individual/                # 7 hình đơn lẻ × {png 300 DPI, pdf, svg} + README chỉ mục
 ```
@@ -65,6 +67,8 @@ docs/report_pack/
 | POC-01 | Phân tích dữ liệu | [05_poc_experiments/dataset_analysis.md](05_poc_experiments/dataset_analysis.md) | 7 bộ dữ liệu chi tiết + khái quát hóa |
 | POC-02 | Diễn giải benchmark | [05_poc_experiments/benchmark_interpretation.md](05_poc_experiments/benchmark_interpretation.md) | Bảng 5×7 đầy đủ + DBSCAN + REES46 + đánh đổi + khuyến nghị |
 | POC-03 | Ứng dụng Marketing | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) | Cơ chế MKT-01..05, bảng chiến lược, giới hạn PROPOSAL |
+| POC-04 | Kiểm định thống kê | [05_poc_experiments/statistical_validation.md](05_poc_experiments/statistical_validation.md) | Cluster size distribution, multi-seed `mean ± std`, Friedman/Wilcoxon, ablation C7 & DBSCAN tuning |
+| POC-05 | Data lineage | [05_poc_experiments/data_lineage_per_dataset.md](05_poc_experiments/data_lineage_per_dataset.md) | Nguồn · join/subsample · cleaning · features cho cả 7 bộ + ma trận đối chiếu |
 
 ### 2.2 Bảng số liệu (`06_assets/tables/`)
 
@@ -75,6 +79,10 @@ docs/report_pack/
 | Tổng hợp gộp | [benchmark_combined.md](06_assets/tables/benchmark_combined.md) | Bảng phụ lục |
 | Chọn k | [k_selection.md](06_assets/tables/k_selection.md) · [.tex](06_assets/tables/k_selection.tex) | Phần chọn số cụm, elbow |
 | Provenance | [benchmark_run.json](06_assets/tables/benchmark_run.json) | Tái lập: seed, raw rows, sampling caps |
+| Cluster size distribution | [cluster_size_distribution.csv](06_assets/tables/cluster_size_distribution.csv) · [.md](06_assets/tables/cluster_size_distribution.md) | Cụm lớn/nhỏ nhất, noise %, mảng kích thước |
+| Multi-seed | [multiseed_summary.csv](06_assets/tables/multiseed_summary.csv) · [.md](06_assets/tables/multiseed_summary.md) · [.tex](06_assets/tables/multiseed_summary.tex) | `mean ± std` Silhouette/DBI/CH + ARI giữa seed |
+| Kiểm định thống kê | [statistical_tests.csv](06_assets/tables/statistical_tests.csv) · [.md](06_assets/tables/statistical_tests.md) | Friedman + pairwise Wilcoxon (α = 0,05) |
+| Ablation | [ablation_study.csv](06_assets/tables/ablation_study.csv) · [.md](06_assets/tables/ablation_study.md) · [.tex](06_assets/tables/ablation_study.tex) | StandardScaler vs C7; DBSCAN default vs tuned |
 
 > Mỗi bảng có 3 định dạng: `.csv` (xử lý số), `.md` (đọc/dán nhanh), `.tex` (dán thẳng LaTeX cho bài báo).
 
@@ -128,6 +136,8 @@ docs/report_pack/
 | **Yêu cầu chức năng / truy vết** | [02_srs/srs.md](02_srs/srs.md) + [01_user_stories/user_stories.md](01_user_stories/user_stories.md) |
 | **Phân tích 7 dataset (khái quát hóa)** | [05_poc_experiments/dataset_analysis.md](05_poc_experiments/dataset_analysis.md) |
 | **Diễn giải kết quả benchmark / chọn thuật toán** | [05_poc_experiments/benchmark_interpretation.md](05_poc_experiments/benchmark_interpretation.md) |
+| **Kiểm định thống kê / phản biện kết quả** | [05_poc_experiments/statistical_validation.md](05_poc_experiments/statistical_validation.md) |
+| **Data lineage 7 bộ dữ liệu** | [05_poc_experiments/data_lineage_per_dataset.md](05_poc_experiments/data_lineage_per_dataset.md) |
 | **Phần ứng dụng kinh doanh / marketing** | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) |
 | **Kết luận tính khả thi (PoC)** | [05_poc_experiments/poc_summary.md](05_poc_experiments/poc_summary.md) |
 

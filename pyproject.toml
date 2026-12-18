@@ -146,6 +146,7 @@ ignore = [
 "notebooks/*" = ["E402", "F401"]
 "backend/*" = ["N806"]  # X is the conventional ML feature-matrix name
 "scripts/run_cross_dataset_benchmark.py" = ["N806"]  # X is the conventional ML feature-matrix name
+"scripts/run_statistical_validation.py" = ["N803", "N806"]  # X is the conventional ML feature-matrix name
 
 # Research-core conventions kept on purpose (documented in the Phase A report):
 # - N803/N814: `X` is the ML feature-matrix name; `_VR`/`_VS`/`_VB` are the
