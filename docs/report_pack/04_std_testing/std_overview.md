@@ -2,7 +2,7 @@
 
 > **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
 > **Tài liệu:** Software Testing Documentation (STD) – Overview
-> **Phiên bản:** 1.1 · Ngày lập: 2026-12-17 · Cập nhật Phase E2: 2026-12-18
+> **Phiên bản:** 1.2 · Ngày lập: 2026-12-17 · Cập nhật Phase E2: 2026-12-18 · Cập nhật v2.0: 2026-12-18
 > **Phạm vi:** Toàn bộ hệ thống 3 tầng — lõi nghiên cứu ML (`src/`), Web API (`backend/app/`), Dashboard (`frontend/src/`)
 
 ---
@@ -109,6 +109,8 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 | --- | --- | --- |
 | Tổng số test (không E2E) | **3,720 passed · 4 skipped** trong **708 s** (full suite, Phase E1) | log pytest |
 | Test backend/integration bổ sung Phase E2 | `tests/backend`: **49 passed · 0 xfailed** (~50 s, sau Phase 3); `tests/integration`: **3 passed** (134 s) | chạy Phase 2/3 (2026-12-18) |
+| Test backend v2.0 (Export · Compare · Audit · Security) | `tests/backend`: **62 passed** (gồm `test_v2_features.py`); frontend `vitest`: **6 passed**; `npm run build` OK | chạy Phase v2.0-A (2026-12-18) |
+| CI | GitHub Actions `.github/workflows/ci.yml`: backend `ruff` + `black --check` + `pytest`, frontend `vitest` + `vite build` | workflow |
 | Lint | `ruff check .` → **0 lỗi** (đã xoá `import io` thừa ở `scripts/capture_std_screenshots.py`) | ruff 0.16.8 |
 | Docker stack (PostgreSQL + FastAPI + Nginx) | `db`/`backend` healthy, `frontend` running; UI :8080 = 200, Swagger :8000/docs = 200 | `docker compose ps` |
 | Luồng admin trên Docker | Upload CSV 5k dòng (header tiếng Việt, UTF-8 BOM) → job `SUCCEEDED` (`K-Means`, `GMM`) | `scripts/e2_docker_e2e_check.py` |
@@ -120,7 +122,9 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 | Lỗi phát hiện & đã sửa | **4** (BUG-01, BUG-02, BUG-03, BUG-04 đã sửa) · **0 mở** | `docs/report_pack/04_std_testing/blackbox_report.md` §4 |
 | Độ trễ đọc API (mean / p95) | `/api/datasets` **2.96 / 3.54 ms** · `/api/results` **2.90 / 3.20 ms** (n=200) | `load_smoke.json` |
 | Pipeline 39,774 dòng × 5 thuật toán | **22.4 s**, peak RSS **683 MB**, 3 cụm (k=3) | `load_smoke.json` |
-| E2E UI | **11/11 ảnh** chụp thành công; console error 401/400 là *kỳ vọng* | chạy Playwright Phase C |
+| E2E UI | **11/11 ảnh** chụp thành công; console error 401/400 là *kỳ vọng* |
+| E2E UI v2.0 | **4 ảnh mới** (`12`–`15`): export buttons, compare runs, audit logs admin, audit logs marketer khoá; **0 console error** | chạy Playwright Phase v2.0-A |
+| Concurrency & bảo mật production | 2 job song song không race; `CS_ENV=production` từ chối JWT secret mặc định và CORS `*`; marketer `403` ở audit | `test_v2_features.py` | chạy Playwright Phase C |
 | Bảo mật dependency | `npm audit`: **0** lỗ hổng ở `dependencies` production; 6 ở devDependencies (vite/vitest) | `npm audit` |
 | Bảo mật mã nguồn | `ruff --select S`: 3 phát hiện, đều **false-positive / mức thấp** | `ruff` |
 
@@ -139,7 +143,7 @@ flowchart LR
     O["STD-00<br/>Overview (tài liệu này)"]
     W["STD-01<br/>White-box"]
     B["STD-02<br/>Black-box"]
-    E["STD-03<br/>E2E UI + 11 ảnh"]
+    E["STD-03<br/>E2E UI + 15 ảnh"]
     P["STD-04<br/>Performance + Security"]
     O --> W --> B --> E --> P
     W -. coverage.json .-> P

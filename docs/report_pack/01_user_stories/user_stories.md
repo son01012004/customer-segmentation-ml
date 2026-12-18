@@ -1,6 +1,6 @@
 # 01 · Đặc tả User Stories (US)
 
-> **Dự án:** Customer Segmentation ML (NCKH/Đồ án) · **Phiên bản tài liệu:** 1.0
+> **Dự án:** Customer Segmentation ML (NCKH/Đồ án) · **Phiên bản tài liệu:** 2.0 (v2.0 Enterprise & Paper-ready)
 > **Nguồn đối chiếu:** `backend/app/main.py`, `backend/app/auth/`, `backend/app/db/models.py`,
 > `frontend/src/App.jsx`, `src/customer_segmentation/ingestion/`, `src/customer_segmentation/marketing/engine.py`
 > **Quy ước trạng thái (AGENTS.md §2.5):** `CANDIDATE` · `RETAIN_CANDIDATE` · `PENDING_REVIEW` · `EXCLUDE`.
@@ -21,6 +21,7 @@
    - [Epic E4 · Phân cụm ML & Đánh giá](#epic-e4--phân-cụm-ml--đánh-giá)
    - [Epic E5 · Tối ưu hóa chiến dịch Marketing](#epic-e5--tối-ưu-hóa-chiến-dịch-marketing)
    - [Epic E6 · Quản trị & Tái lập thực nghiệm](#epic-e6--quản-trị--tái-lập-thực-nghiệm)
+   - [Epic E7 · Xuất kết quả, So sánh Run & Audit Log (v2.0)](#epic-e7--xuất-kết-quả-so-sánh-run--audit-log-v20)
 6. [Ma trận ưu tiên MoSCoW](#6-ma-trận-ưu-tiên-moscow)
 7. [Luồng tương tác giữa hai vai trò admin & marketer](#7-luồng-tương-tác-giữa-hai-vai-trò-admin--marketer)
 
@@ -69,6 +70,7 @@ trả **401** khi token thiếu/sai/hết hạn hoặc user không còn tồn t�
 | E4 | `EP-ML` | Phân cụm ML & Đánh giá | P1, P2 | US-09 … US-12 |
 | E5 | `EP-MKT` | Tối ưu hóa chiến dịch Marketing | P2, P1 | US-13 … US-15 |
 | E6 | `EP-OPS` | Quản trị & Tái lập thực nghiệm | P1 | US-16 … US-18 |
+| E7 | `EP-V2` | Xuất kết quả, So sánh Run & Audit Log (v2.0) | P1, P2 | US-19 … US-21 |
 
 ---
 
@@ -512,6 +514,68 @@ flowchart LR
 
 ---
 
+### Epic E7 · Xuất kết quả, So sánh Run & Audit Log (v2.0)
+
+> Bổ sung từ Phase v2.0-A. Module: `backend/app/export.py`, `backend/app/compare.py`,
+> `backend/app/audit.py`, `backend/app/db/models.py` (`AuditLog`), `frontend/src/components/{ExportButtons,CompareRuns,AuditLogPanel}.jsx`.
+
+#### US-19 · Xuất kết quả phân khúc ra CSV/XLSX
+
+| Trường | Nội dung |
+| --- | --- |
+| **ID** | `US-19` |
+| **Epic** | E7 · Xuất kết quả, So sánh Run & Audit Log (v2.0) |
+| **Vai trò** | Marketer (P2) / Admin (P1) |
+| **Câu chuyện** | *Là một* marketer, *tôi muốn* tải kết quả một run ra file CSV hoặc XLSX, *để* mở ngay trong Excel và chia sẻ với đội chiến dịch mà không phải gõ lại số liệu. |
+| **MoSCoW** | **Must** |
+| **Module / API liên quan** | `GET /api/results/{run_id}/export?format=csv|xlsx` (`backend/app/export.py`), `ExportButtons.jsx` |
+
+**Tiêu chí chấp nhận**
+
+- **AC-1** *Given* một run đã tồn tại, *When* gọi `format=csv`, *Then* trả CSV mã hoá UTF-8 **có BOM** (`utf-8-sig`) để Excel hiển thị đúng tiếng Việt.
+- **AC-2** *Given* `format=xlsx`, *Then* trả workbook `.xlsx` hợp lệ (sinh bằng `openpyxl`), không có công thức lạ.
+- **AC-3** *Given* marketer đăng nhập, *Then* vẫn được xuất (đọc dữ liệu), nhưng *Given* run không tồn tại, *Then* `404`.
+
+---
+
+#### US-20 · So sánh hai Run & ma trận chuyển dịch
+
+| Trường | Nội dung |
+| --- | --- |
+| **ID** | `US-20` |
+| **Epic** | E7 · Xuất kết quả, So sánh Run & Audit Log (v2.0) |
+| **Vai trò** | Admin / Nhà nghiên cứu (P1) |
+| **Câu chuyện** | *Là một* nhà nghiên cứu, *tôi muốn* so sánh 2 run cạnh nhau (metric, tỷ trọng phân khúc, ma trận chuyển dịch khách hàng), *để* thấy khách hàng dịch chuyển giữa các phân khúc thế nào khi đổi thuật toán hoặc dữ liệu. |
+| **MoSCoW** | **Must** |
+| **Module / API liên quan** | `GET /api/runs/compare?run_ids=...` (`backend/app/compare.py`), `CompareRuns.jsx` |
+
+**Tiêu chí chấp nhận**
+
+- **AC-1** *Given* 2 run hợp lệ, *When* so sánh, *Then* trả metric từng run, tỷ trọng từng phân khúc và ma trận chuyển dịch.
+- **AC-2** *Given* 2 run không cùng tập khách hàng, *Then* cờ `comparable_customers = false` và UI cảnh báo rằng ma trận chỉ so trên phần giao.
+- **AC-3** *Given* run_id trùng hoặc không tồn tại, *Then* `4xx` rõ ràng (không 500).
+
+---
+
+#### US-21 · Xem Audit Log (admin-only)
+
+| Trường | Nội dung |
+| --- | --- |
+| **ID** | `US-21` |
+| **Epic** | E7 · Xuất kết quả, So sánh Run & Audit Log (v2.0) |
+| **Vai trò** | Admin (P1) |
+| **Câu chuyện** | *Là một* admin, *tôi muốn* xem nhật ký thao tác (ai làm gì, lên đối tượng nào, khi nào), *để* truy vết thay đổi và chứng minh tính kiểm toán của thực nghiệm. |
+| **MoSCoW** | **Must** |
+| **Module / API liên quan** | `AuditLog` model (`target_id` String, không FK cứng), migration `dc381ef0c121`, `GET /api/audit-logs`, `AuditLogPanel.jsx` |
+
+**Tiêu chí chấp nhận**
+
+- **AC-1** *Given* admin, *When* gọi `GET /api/audit-logs`, *Then* `200` kèm danh sách bản ghi (actor, action, target_type, target_id, timestamp).
+- **AC-2** *Given* marketer, *When* gọi cùng endpoint, *Then* **`403`** và UI hiện khoá read-only.
+- **AC-3** *Given* đối tượng bị xoá (ví dụ dataset), *Then* bản ghi audit vẫn còn vì `target_id` là chuỗi không FK cứng.
+
+---
+
 ## 6. Ma trận ưu tiên MoSCoW
 
 | US | Tiêu đề ngắn | MoSCoW | Persona | Epic |
@@ -534,8 +598,11 @@ flowchart LR
 | US-16 | Tái lập bằng seed | Must | P1 | E6 |
 | US-17 | Provenance SHA-256 | Must | P1 | E6 |
 | US-18 | Health check | Must | P1 | E6 |
+| US-19 | Xuất CSV/XLSX | Must | P1, P2 | E7 |
+| US-20 | So sánh 2 Run + transition | Must | P1 | E7 |
+| US-21 | Audit Log (admin) | Must | P1 | E7 |
 
-**Tổng hợp:** 14 `Must`, 4 `Should`, 1 `Could` (US-06 nằm trong nhóm Could nhưng vẫn được cài đặt).
+**Tổng hợp:** 17 `Must`, 4 `Should`, 1 `Could` (US-06 nằm trong nhóm Could nhưng vẫn được cài đặt).
 
 ---
 

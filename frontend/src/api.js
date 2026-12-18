@@ -39,6 +39,38 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+// Download a binary/CSV export: the endpoint needs the bearer token, so the
+// file is fetched as a blob and handed to the browser via a temporary link.
+async function download(path, fallbackName) {
+  const headers = {};
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const response = await fetch(`${BASE}${path}`, { headers });
+  if (!response.ok) {
+    let detail = `${response.status} ${response.statusText}`;
+    try {
+      const body = await response.json();
+      if (body.detail) detail = body.detail;
+    } catch {
+      /* keep the status text */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return link.download;
+}
+
 export const api = {
   health: () => request("/health"),
   login: (username, password) =>
@@ -66,6 +98,20 @@ export const api = {
     }),
   jobStatus: (jobId) => request(`/jobs/${jobId}`),
   getResult: (runId) => request(`/results/${runId}`),
+  listResults: () => request("/results"),
+  exportResult: (runId, format = "csv", archetype) => {
+    const query = new URLSearchParams({ format });
+    if (archetype) query.set("archetype", archetype);
+    return download(`/results/${runId}/export?${query}`, `segments_${runId}.${format}`);
+  },
+  compareRuns: (runA, runB) =>
+    request(`/runs/compare?${new URLSearchParams({ run_a: runA, run_b: runB })}`),
+  auditLogs: ({ limit = 100, action, username } = {}) => {
+    const query = new URLSearchParams({ limit: String(limit) });
+    if (action) query.set("action", action);
+    if (username) query.set("username", username);
+    return request(`/audit-logs?${query}`);
+  },
   scheduleIngestion: (payload) =>
     request("/ingestion/schedule", {
       method: "POST",

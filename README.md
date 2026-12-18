@@ -5,6 +5,7 @@
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://docs.astral.sh/ruff/)
 [![Formatter: black](https://img.shields.io/badge/formatter-black-000000.svg)](https://black.readthedocs.io/)
 [![Stack](https://img.shields.io/badge/stack-FastAPI%20%C2%B7%20React%20%2B%20Vite%20%C2%B7%20PostgreSQL%20%C2%B7%20scikit--learn-informational.svg)](#1-giới-thiệu)
+[![Version](https://img.shields.io/badge/version-2.0.0-success.svg)](./CHANGELOG.md)
 
 > **Ngôn ngữ:** README này viết bằng **tiếng Việt**. Thuật ngữ kỹ thuật
 > (RFM, DBSCAN, FE-01, EPIC, ADR, …) giữ nguyên tiếng Anh theo quy ước ngành. Code,
@@ -54,6 +55,7 @@ thành ADR trong [`docs/decisions/`](./docs/decisions/).
 | Datasets | 7 bộ: Online Retail, Online Retail II, Synthetic, Olist, REES46, Amazon, VN Marketplace |
 | Research questions | RQ1 (thuật toán), RQ2 (preprocessing), RQ3 (stability) |
 | Kết quả đo | `reports/paper_tables/` → tổng hợp ở `docs/report_pack/06_assets/metrics_raw_for_plotting.md` |
+| Phiên bản | **v2.0.0** (Enterprise & Paper-ready) — xem [`CHANGELOG.md`](./CHANGELOG.md): export CSV/XLSX, compare runs, audit logs, CI, hardening figures, paper outline |
 
 **Dự án này KHÔNG phải:** cuộc thi tìm model thắng cuộc. Không thuật toán nào được gọi là
 "best"/"winner"/"optimal" cho đến khi evaluation framework chạy xong và được duyệt
@@ -284,6 +286,8 @@ Output: `reports/paper_tables/*.{csv,md,tex}` và `reports/paper_figures/*.{pdf,
 ```bash
 .venv/bin/python scripts/export_individual_figures.py
 # → docs/report_pack/06_assets/figures/individual/*.{png,pdf,svg}
+# 4 hình hardening v2.0 (cluster size, ablation C7, DBSCAN tuning, multi-seed)
+.venv/bin/python scripts/export_hardening_figures.py
 ```
 
 **Bước 4. Đồng bộ vào bộ hồ sơ báo cáo**
@@ -326,13 +330,15 @@ Bộ hồ sơ báo cáo đầy đủ nằm ở **[`docs/report_pack/`](./docs/re
 | Bạn cần… | Mở |
 | --- | --- |
 | Bộ hồ sơ báo cáo (mục lục gốc) | [`docs/report_pack/README.md`](./docs/report_pack/README.md) |
-| User stories (18 stories, 6 epic) | [`01_user_stories/user_stories.md`](./docs/report_pack/01_user_stories/user_stories.md) |
+| User stories (21 stories, 7 epic) | [`01_user_stories/user_stories.md`](./docs/report_pack/01_user_stories/user_stories.md) |
 | SRS (IEEE 830, FR/NFR + traceability) | [`02_srs/srs.md`](./docs/report_pack/02_srs/srs.md) |
 | SDD (kiến trúc 3 tầng, ERD, API) | [`03_sdd/sdd.md`](./docs/report_pack/03_sdd/sdd.md) · [ERD](./docs/report_pack/03_sdd/erd_database.md) |
 | STD testing (white/black/E2E/perf) | [`04_std_testing/std_overview.md`](./docs/report_pack/04_std_testing/std_overview.md) |
 | POC experiments (7 dataset, benchmark, marketing) | [`05_poc_experiments/poc_summary.md`](./docs/report_pack/05_poc_experiments/poc_summary.md) |
 | **Số liệu thô để tự vẽ hình** | [`06_assets/metrics_raw_for_plotting.md`](./docs/report_pack/06_assets/metrics_raw_for_plotting.md) · [`.csv`](./docs/report_pack/06_assets/metrics_raw_for_plotting.csv) |
-| **Hình đơn lẻ** (chỉ mục + 7 hình) | [`06_assets/figures/individual/`](./docs/report_pack/06_assets/figures/individual/README.md) |
+| **Hình đơn lẻ** (chỉ mục + 11 hình) | [`06_assets/figures/individual/`](./docs/report_pack/06_assets/figures/individual/README.md) |
+| **Dàn ý bài báo quốc tế (VI)** | [`05_poc_experiments/paper_draft_outline_vi.md`](./docs/report_pack/05_poc_experiments/paper_draft_outline_vi.md) |
+| **Lịch sử phiên bản** | [`CHANGELOG.md`](./CHANGELOG.md) |
 | Bảng LaTeX cho bài báo | [`06_assets/tables/`](./docs/report_pack/06_assets/tables/) |
 | Kiến trúc dữ liệu | [`docs/architecture/`](./docs/architecture/) |
 | Output nghiên cứu sinh ra | [`reports/`](./reports/) (git-ignored) |
