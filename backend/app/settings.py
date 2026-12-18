@@ -7,7 +7,8 @@ runs locally, in CI and inside a container:
 Env var                          Default                         Purpose
 ===============================  ==============================  ===============
 ``CS_BACKEND_HOME``              ``backend/var``                 Data root
-``CS_CORS_ORIGINS``              ``http://localhost:5173``       Allowed FE origins
+``CS_ENV``                      ``development``                 ``development`` | ``production``
+``CS_CORS_ORIGINS``              ``http://localhost:5173,http://localhost:8080``  Allowed FE origins
 ``CS_MAX_UPLOAD_MB``             ``256``                         Upload size cap
 ``CS_JOB_WORKERS``               ``2``                           Concurrent jobs
 ``CS_DATABASE_URL``              ``sqlite:///backend/var/app.db`` Metadata database
@@ -26,6 +27,10 @@ from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
+#: Value shipped in the repo; never acceptable in production.
+DEV_JWT_SECRET = "dev-only-change-me"
+DEV_CORS_ORIGINS = "http://localhost:5173,http://localhost:8080"
+
 
 def _env_path(name: str, default: Path) -> Path:
     raw = os.environ.get(name)
@@ -42,18 +47,17 @@ class Settings:
     max_upload_mb: int = field(
         default_factory=lambda: int(os.environ.get("CS_MAX_UPLOAD_MB", "256"))
     )
+    env: str = field(default_factory=lambda: os.environ.get("CS_ENV", "development").strip())
     job_workers: int = field(default_factory=lambda: int(os.environ.get("CS_JOB_WORKERS", "2")))
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             origin.strip()
-            for origin in os.environ.get("CS_CORS_ORIGINS", "http://localhost:5173").split(",")
+            for origin in os.environ.get("CS_CORS_ORIGINS", DEV_CORS_ORIGINS).split(",")
             if origin.strip()
         )
     )
     database_url: str = field(default_factory=lambda: os.environ.get("CS_DATABASE_URL", ""))
-    jwt_secret: str = field(
-        default_factory=lambda: os.environ.get("CS_JWT_SECRET", "dev-only-change-me")
-    )
+    jwt_secret: str = field(default_factory=lambda: os.environ.get("CS_JWT_SECRET", DEV_JWT_SECRET))
     jwt_expire_minutes: int = field(
         default_factory=lambda: int(os.environ.get("CS_JWT_EXPIRE_MINUTES", "720"))
     )
@@ -88,6 +92,24 @@ class Settings:
             return self.database_url
         return f"sqlite:///{self.home / 'app.db'}"
 
+    @property
+    def is_production(self) -> bool:
+        return self.env.lower() == "production"
+
+    def validate(self) -> None:
+        """Fail fast on unsafe production configuration."""
+        if not self.is_production:
+            return
+        problems: list[str] = []
+        if not self.jwt_secret or self.jwt_secret == DEV_JWT_SECRET:
+            problems.append(
+                "CS_JWT_SECRET must be set to a strong, non-default value when CS_ENV=production"
+            )
+        if any(origin == "*" for origin in self.cors_origins):
+            problems.append("CS_CORS_ORIGINS must list explicit origins (no '*') in production")
+        if problems:
+            raise RuntimeError("unsafe production configuration: " + "; ".join(problems))
+
     def ensure_dirs(self) -> None:
         for path in (self.datasets_dir, self.jobs_dir, self.results_dir, self.ingestion_dir):
             path.mkdir(parents=True, exist_ok=True)
@@ -101,6 +123,7 @@ def get_settings() -> Settings:
     global _settings
     if _settings is None:
         _settings = Settings()
+        _settings.validate()
         _settings.ensure_dirs()
     return _settings
 

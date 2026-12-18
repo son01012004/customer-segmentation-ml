@@ -10,6 +10,7 @@ entities:
 - ``metrics``             per-algorithm metrics of a run
 - ``segments``            cluster profiles of a run
 - ``marketing_campaigns`` budget/channel recommendations per segment
+- ``audit_logs``          append-only activity trail (login, upload, run, export, ...)
 
 The JSON column is ``sa.JSON`` so the same models work on PostgreSQL
 (``jsonb``-free but portable) and SQLite.
@@ -229,4 +230,35 @@ class MarketingCampaign(Base):
             "offer": self.offer,
             "message_angle": self.message_angle,
             "kpi_targets": self.kpi_targets,
+        }
+
+
+class AuditLog(Base):
+    """Append-only activity trail of the information system.
+
+    ``target_id`` is a plain string snapshot (dataset id, run id, ...), not a
+    foreign key: deleting a dataset must never delete or block its history.
+    """
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(sa.ForeignKey("users.id"), nullable=True)
+    username: Mapped[str] = mapped_column(sa.String(80), default="")
+    action: Mapped[str] = mapped_column(sa.String(40), index=True)
+    target_type: Mapped[str] = mapped_column(sa.String(20), default="")
+    target_id: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    details_json: Mapped[dict[str, Any]] = mapped_column(sa.JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), default=_utcnow)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "username": self.username,
+            "action": self.action,
+            "target_type": self.target_type,
+            "target_id": self.target_id,
+            "details": self.details_json,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
         }

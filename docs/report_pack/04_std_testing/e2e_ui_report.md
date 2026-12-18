@@ -1,8 +1,8 @@
 # STD-03 · Báo cáo Kiểm thử Đầu-cuối qua Giao diện (E2E UI Testing)
 
-> **Dự án:** Customer Segmentation ML · Phase C · STD
-> **Ngày lập:** 2026-12-17 · **Công cụ:** Playwright 1.66 · Chromium headless · viewport 1440×900
-> **Script:** `scripts/capture_std_screenshots.py` · **Ảnh:** `docs/report_pack/04_std_testing/screenshots/`
+> **Dự án:** Customer Segmentation ML · Phase C · STD · cập nhật v2.0
+> **Ngày lập:** 2026-12-17 · **Cập nhật v2.0:** 2026-12-18 · **Công cụ:** Playwright 1.66 · Chromium headless · viewport 1440×900 (ảnh gốc) / 1440×1000 (v2.0)
+> **Script:** `scripts/capture_std_screenshots.py`, `scripts/capture_v2_screenshots.py` · **Ảnh:** `docs/report_pack/04_std_testing/screenshots/`
 > **Môi trường chạy:** backend `uvicorn` @ `127.0.0.1:8000` (CS_BACKEND_HOME tạm, seed 7 dataset benchmark + 2 user) · frontend `vite` @ `127.0.0.1:5173`
 
 ---
@@ -93,7 +93,7 @@ sequenceDiagram
 | 11 | Marketer | Mở tab Ingestion | Enable/Disable **disabled** | **PASS** | [11](#img-11) |
 | 12 | Marketer | Logout | Quay lại form login | **PASS** | — |
 
-> Tổng: **11/11 ảnh** chụp thành công. Console error ghi nhận: **401** (bước 2, kỳ vọng) và **400** (bước 4, kỳ vọng) — không có console error *ngoài dự kiến*. Không có `favicon` error.
+> Tổng: **15/15 ảnh** chụp thành công (11 ảnh gốc + 4 ảnh v2.0). Console error ghi nhận: **401** (bước 2, kỳ vọng) và **400** (bước 4, kỳ vọng) — không có console error *ngoài dự kiến*. Không có `favicon` error. Lần chụp v2.0: **0 console error**.
 
 ---
 
@@ -167,6 +167,32 @@ sequenceDiagram
 
 ---
 
+<a id="img-12"></a>
+### 4.12 `12_v2_export_buttons.png` · v2.0 – Nút xuất CSV/XLSX
+![12_v2_export_buttons](screenshots/12_v2_export_buttons.png)
+**Mô tả:** Sau khi chạy pipeline, mỗi card phân khúc và vùng kết quả có cụm nút **Export CSV** / **Export Excel** (`ExportButtons.jsx`). File CSV được mã hoá UTF-8 kèm BOM để Excel mở đúng tiếng Việt; XLSX sinh bằng `openpyxl`. Đây là minh chứng cho US-19 / FR-I8.
+**Khẳng định:** `.export-buttons` visible; marketer cũng xuất được (chỉ đọc dữ liệu).
+
+<a id="img-13"></a>
+### 4.13 `13_v2_compare_runs.png` · v2.0 – So sánh 2 Run
+![13_v2_compare_runs](screenshots/13_v2_compare_runs.png)
+**Mô tả:** Panel `CompareRuns.jsx`: chọn 2 run từ dropdown, bấm **Compare**, hiện bảng metric cạnh nhau, tỷ trọng phân khúc và biểu đồ cột đôi. Khi hai run không cùng tập khách hàng, cờ `comparable_customers = false` cảnh báo rằng ma trận chuyển dịch chỉ tính trên phần giao. Minh chứng US-20 / FR-I9.
+**Khẳng định:** `.compare-runs table` và `.compare-runs .chart` visible.
+
+<a id="img-14"></a>
+### 4.14 `14_v2_admin_audit_logs.png` · v2.0 – Audit Log (admin)
+![14_v2_admin_audit_logs](screenshots/14_v2_admin_audit_logs.png)
+**Mô tả:** Tab **Audit Log** khi đăng nhập admin: bảng nhật ký thao tác (thời điểm, actor, action như `UPLOAD_DATASET`, target). Bản ghi `target_id` là chuỗi không FK cứng nên vẫn còn sau khi dataset bị xoá. Minh chứng US-21 / FR-I10, FR-I11.
+**Khẳng định:** `td .audit-action` có `UPLOAD_DATASET` visible.
+
+<a id="img-15"></a>
+### 4.15 `15_v2_marketer_audit_locked.png` · v2.0 – Audit Log bị khoá với marketer
+![15_v2_marketer_audit_locked](screenshots/15_v2_marketer_audit_locked.png)
+**Mô tả:** Marketer mở tab Audit Log → trạng thái **khoá rõ ràng** (`data-testid="audit-locked"`), tương ứng API trả **403**. Đối chứng trực tiếp với ảnh 14 và thể hiện RBAC nhất quán ở cả API lẫn UI.
+**Khẳng định:** `audit-locked` visible.
+
+---
+
 ## 5. Ma trận truy vết E2E ↔ Yêu cầu
 
 | Ảnh | Yêu cầu liên quan (SRS) | Loại |
@@ -176,6 +202,9 @@ sequenceDiagram
 | 05, 06, 07 | FR-R* kết quả, biểu đồ, phân khúc, marketing | Happy |
 | 08 | FR-I* ingestion scheduler (admin) | Happy |
 | 09, 10, 11 | FR-Rbac* cách ly quyền admin/marketer | Negative/Authorization |
+| 12 | FR-I8 export CSV/XLSX | Happy |
+| 13 | FR-I9 compare runs | Happy |
+| 14, 15 | FR-I10, FR-I11 audit log + 403 marketer | Happy + Authorization |
 
 ---
 
@@ -202,4 +231,6 @@ cd frontend && npx vite --port 5173 --strictPort
 
 # Terminal 3: chụp ảnh
 .venv/bin/python scripts/capture_std_screenshots.py
+# 4 ảnh v2.0 (12–15)
+.venv/bin/python scripts/capture_v2_screenshots.py
 ```

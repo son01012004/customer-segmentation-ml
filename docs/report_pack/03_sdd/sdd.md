@@ -1,6 +1,6 @@
 # 03 · Software Design Description (SDD)
 
-> **Dự án:** Customer Segmentation ML · **Phiên bản:** 1.0 · **Ngày:** 2026-12-17
+> **Dự án:** Customer Segmentation ML · **Phiên bản:** 2.0 (v2.0) · **Ngày:** 2026-12-18
 > **Vai trò soạn:** Principal Software Architect
 > **Đối chiếu:** `backend/app/`, `frontend/src/`, `src/customer_segmentation/`, `docker-compose.yml`
 > Tài liệu liên quan: [US](../01_user_stories/user_stories.md) · [SRS](../02_srs/srs.md) · [ERD](erd_database.md)
@@ -223,8 +223,26 @@ API dùng `HTTPException` của FastAPI → body `{"detail": "<message>"}`. Fron
 | 13 | `GET` | `/api/results/{run_id}` | admin, marketer | path `run_id` | `200 RunResult` | 401, 404 |
 | 14 | `POST` | `/api/ingestion/schedule` | admin | JSON `IngestionScheduleRequest` | `200 IngestionScheduleResponse` | 401, 403, 404, 422 |
 | 15 | `GET` | `/api/ingestion/status` | admin, marketer | — | `200 {backend, jobs[]}` | 401 |
+| 16 | `GET` | `/api/results/{run_id}/export` | admin, marketer | query `format=csv\|xlsx` | `200` file (`text/csv` UTF-8 BOM hoặc `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) | 401, 404, 422 |
+| 17 | `GET` | `/api/runs/compare` | admin | query `run_ids` (2 giá trị) | `200 CompareRunsResponse` | 400, 401, 403, 404 |
+| 18 | `GET` | `/api/audit-logs` | admin | — (tuỳ chọn phân trang) | `200 [AuditLogOut]` | 401, **403** marketer |
 
 ### 3.2 Lược đồ request/response chính
+
+**`AuditLogOut`** (một dòng `audit_logs`, v2.0)
+
+```json
+{
+  "id": 1,
+  "user_id": 1,
+  "username": "admin",
+  "action": "upload_dataset",
+  "target_type": "dataset",
+  "target_id": "ds_20261217153000_ab12cd",
+  "details": {},
+  "created_at": "2026-12-18T03:08:00+00:00"
+}
+```
 
 **`JobRunRequest`**
 
@@ -571,7 +589,7 @@ stateDiagram-v2
 | Tab | Component chính | Admin | Marketer |
 | --- | --- | --- | --- |
 | **Upload & Run** | file input, `ColumnMapping`, dataset select, budget, Run | đầy đủ | fieldset disabled, "Read-only role" |
-| **Results** | Recharts (bar/pie), `AlgorithmTable`, `SegmentCards`, `MarketingPanel` | xem đầy đủ | xem đầy đủ |
+| **Results** | Recharts (bar/pie), `AlgorithmTable`, `SegmentCards`, `MarketingPanel`, `ExportButtons`, `CompareRuns`, `AuditLogPanel` | xem đầy đủ + xuất CSV/XLSX + so sánh run | xem đầy đủ + xuất file; `AuditLogPanel` khoá |
 | **Ingestion** | `IngestionPanel` (connector, source, interval, Enable/Disable, status) | điều khiển được | disabled, hiển thị "Read-only role" |
 
 ### 6.4 Hiển thị RBAC trên UI
@@ -606,6 +624,8 @@ flowchart LR
 | `frontend` | `frontend/Dockerfile` (Nginx) | 8080→80 | Serve SPA đã build, gọi API qua Nginx proxy |
 
 **Luồng khởi động:** `db` healthy → backend mount pipeline, chạy `alembic upgrade head` (schema đã sẵn; `create_all` no-op) → frontend phục vụ dashboard. API docs tại `http://localhost:8000/docs`, UI tại `http://localhost:8080`.
+
+**Cấu hình production:** đặt `CS_ENV=production`, `CS_JWT_SECRET` là secret thật (không rỗng/không bằng giá trị dev) và `CS_CORS_ORIGINS` là danh sách origin tường minh (không `*`); nếu vi phạm, backend **từ chối khởi động** (fail-fast, `backend/app/settings.py`).
 
 ---
 
