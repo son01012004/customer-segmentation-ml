@@ -2,7 +2,7 @@
 
 > **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
 > **Tài liệu:** Software Testing Documentation (STD) – Overview
-> **Phiên bản:** 1.0 · Ngày lập: 2026-12-17
+> **Phiên bản:** 1.1 · Ngày lập: 2026-12-17 · Cập nhật Phase E2: 2026-12-18
 > **Phạm vi:** Toàn bộ hệ thống 3 tầng — lõi nghiên cứu ML (`src/`), Web API (`backend/app/`), Dashboard (`frontend/src/`)
 
 ---
@@ -48,10 +48,12 @@ flowchart TB
 
 | Tầng | Nhóm | Số test | Tỉ lệ | Thời gian |
 | --- | --- | ---: | ---: | --- |
-| Đáy | Unit (lõi ML + pipeline + web tier) | phần lớn trong 3,716 | ~97% | vài giây mỗi file |
-| Giữa | Black-box / integration API | 44 (thư mục `tests/backend`) | ~1.2% | ~30 s |
+| Đáy | Unit (lõi ML + pipeline + web tier) | phần lớn trong 3,720 | ~97% | vài giây mỗi file |
+| Giữa | Black-box / integration API | 49 (thư mục `tests/backend`, gồm 5 case Phase E2) | ~1.3% | ~50 s |
 | Đỉnh | E2E UI (Playwright), Performance, Security | 3 E2E + 2 phép đo + audit | <1% | ~60 s + audit |
-| **Tổng** | **Toàn bộ suite (không tính E2E)** | **3,716 passed · 1 skipped** | | **696 s** |
+| **Tổng** | **Toàn bộ suite (không tính E2E)** | **3,720 passed · 4 skipped** (lần chạy đầy đủ gần nhất) + **5 test Phase E2** (4 passed · 1 xfail) | | **708 s** (full suite) · ~50 s (backend) |
+
+> Ghi chú Phase E2: 5 test mới (`tests/backend/test_e2_edge_cases.py`) được chạy riêng cùng toàn bộ `tests/backend` và `tests/integration` để tránh tải nặng; chưa chạy lại full suite sau khi thêm test.
 
 > Ghi chú: 3 test E2E được `deselect` trong lần chạy suite tiêu chuẩn vì cần Chromium + stack đang chạy; chúng được chạy riêng trong Bước 1 của Phase C (xem [e2e_ui_report.md](e2e_ui_report.md)).
 
@@ -105,12 +107,17 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 
 | Hạng mục | Kết quả thật | Nguồn |
 | --- | --- | --- |
-| Tổng số test (không E2E) | **3,716 passed · 1 skipped · 3 deselected** trong **696 s** | log pytest Phase C |
-| Tổng số test thu thập | **3,717 / 3,720** (169 file test) | `pytest --collect-only` |
+| Tổng số test (không E2E) | **3,720 passed · 4 skipped** trong **708 s** (full suite, Phase E1) | log pytest |
+| Test backend/integration bổ sung Phase E2 | `tests/backend`: **48 passed · 1 xfailed** (~50 s); `tests/integration`: **3 passed** (134 s) | chạy Phase E2 (2026-12-18) |
+| Lint | `ruff check .` → **0 lỗi** (đã xoá `import io` thừa ở `scripts/capture_std_screenshots.py`) | ruff 0.16.8 |
+| Docker stack (PostgreSQL + FastAPI + Nginx) | `db`/`backend` healthy, `frontend` running; UI :8080 = 200, Swagger :8000/docs = 200 | `docker compose ps` |
+| Luồng admin trên Docker | Upload CSV 5k dòng (header tiếng Việt, UTF-8 BOM) → job `SUCCEEDED` (`K-Means`, `GMM`) | `scripts/e2_docker_e2e_check.py` |
+| Số dòng PostgreSQL sau kiểm chứng | `datasets=8` · `jobs=1` · `runs=8` · `metrics=37` · `segments=2` · `marketing_campaigns=2` | `psql` trong container `db` |
+| Luồng marketer trên Docker | Đọc 4 endpoint = 200; upload/delete/run/ingestion = **403** cả 4 | `scripts/e2_docker_e2e_check.py` |
 | Coverage web tier (`backend/`) | **93.1%** (297/319 câu lệnh) | `coverage.json` |
 | Coverage lõi then chốt | `schema_mapper` **97.3%** · `marketing/engine` **96.9%** · `dbscan_tuning` **89.4%** · `auth/router` **100%** | `coverage.json` |
 | Coverage toàn repository | **10.2%** (2,730/26,774) — phản ánh nhiều module prototype cũ chưa có test chuyên biệt | `coverage.json` |
-| Lỗi phát hiện & đã sửa | **3** (BUG-01, BUG-02, BUG-03) | `docs/testing/test_report.md` |
+| Lỗi phát hiện & đã sửa | **3** (BUG-01, BUG-02, BUG-03 đã sửa) · **1 mở** (BUG-04: xoá dataset không cascade trong DB) | `docs/report_pack/04_std_testing/blackbox_report.md` §4 |
 | Độ trễ đọc API (mean / p95) | `/api/datasets` **2.96 / 3.54 ms** · `/api/results` **2.90 / 3.20 ms** (n=200) | `load_smoke.json` |
 | Pipeline 39,774 dòng × 5 thuật toán | **22.4 s**, peak RSS **683 MB**, 3 cụm (k=3) | `load_smoke.json` |
 | E2E UI | **11/11 ảnh** chụp thành công; console error 401/400 là *kỳ vọng* | chạy Playwright Phase C |
@@ -120,7 +127,7 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 ### 5.2 Đọc bảng điểm như thế nào (diễn giải khoa học)
 
 - **Coverage 10.2% toàn repo KHÔNG có nghĩa chất lượng thấp.** Mẫu số 26,774 câu lệnh gồm rất nhiều module prototype/legacy (visualization, profiling cũ, end_to_end cũ...) không nằm trong đường chạy production. Trên **phần lõi thực thi** (web tier + các module pipeline/marketing/schema), coverage đạt **73–100%**. Đây là cách đọc coverage đúng khoa học: coverage chỉ có nghĩa khi gắn với phạm vi.
-- **3,716 test PASS** chứng minh hành vi hiện tại đúng theo đặc tả đã viết trong test; nó **không** chứng minh "không còn lỗi" (định lý Dijkstra: testing chỉ chứng minh sự có mặt của lỗi, không chứng minh sự vắng mặt).
+- **3,720 test PASS** chứng minh hành vi hiện tại đúng theo đặc tả đã viết trong test; nó **không** chứng minh "không còn lỗi" (định lý Dijkstra: testing chỉ chứng minh sự có mặt của lỗi, không chứng minh sự vắng mặt).
 - **Latency mili-giây** chỉ hợp lý vì kiến trúc "Hybrid Storage": metadata nhỏ trong SQL query, kết quả nặng trong Parquet/JSON trên đĩa.
 
 ---
@@ -152,10 +159,11 @@ flowchart LR
 ## 7. Giới hạn & hạn chế đã biết (Honest Limitations)
 
 1. **Không có mutation testing** (ví dụ `mutmut`) để đo chất lượng *thực sự* của test suite (test có bắt được mutant không). Đề xuất cho giai đoạn sau.
-2. **Load smoke chạy in-process** (`TestClient`), không qua mạng thật và không có nhiều client đồng thời; con số độ trễ là **cận dưới lạc quan** so với production sau nginx/PostgreSQL mạng thật.
+2. **Load smoke chạy in-process** (`TestClient`), không qua mạng thật và không có nhiều client đồng thời; con số độ trễ là **cận dưới lạc quan** so với production sau nginx/PostgreSQL mạng thật. Phase E2 đã kiểm chứng thêm luồng thật qua Docker (PostgreSQL + Nginx) nhưng chỉ ở mức 1 client, không đo tải.
 3. **`bandit` / `pip-audit` chưa cài trong môi trường**; thay thế bằng `ruff --select S` (bộ luật bảo mật tương đương phần lớn bandit) + rà soát tĩnh thủ công.
 4. **E2E chạy trên Chromium headless duy nhất**; chưa đa trình duyệt (Firefox/WebKit).
 5. **Concurrency test** ở mức 2 job song song trong test, chưa ở mức stress hàng trăm job.
+6. **BUG-04 mở**: `DELETE /api/datasets/{id}` chưa dọn dữ liệu phụ thuộc trong DB (chi tiết ở [STD-02 §4](blackbox_report.md)).
 
 ---
 
@@ -177,4 +185,9 @@ flowchart LR
 # 5) Bảo mật
 (cd frontend && npm audit --json)
 ruff check --select S backend/app/
+
+# 6) Phase E2: Docker end-to-end (cần `docker compose up -d` đang chạy)
+docker compose up -d --build
+.venv/bin/python scripts/e2_docker_e2e_check.py
+docker compose down
 ```
