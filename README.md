@@ -1,144 +1,171 @@
-# Phân khúc Khách hàng bằng Machine Learning
+# Customer Segmentation ML
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://docs.astral.sh/ruff/)
 [![Formatter: black](https://img.shields.io/badge/formatter-black-000000.svg)](https://black.readthedocs.io/)
-[![Status](https://img.shields.io/badge/status-EPIC--07%20done%20%7C%20EPIC--08%20active-yellow.svg)](#2-tr%E1%BA%A1ng-th%C3%A1i-hi%E1%BB%87n-t%E1%BA%A1i)
+[![Stack](https://img.shields.io/badge/stack-FastAPI%20%C2%B7%20React%20%2B%20Vite%20%C2%B7%20PostgreSQL%20%C2%B7%20scikit--learn-informational.svg)](#1-giới-thiệu)
 
 > **Ngôn ngữ:** README này viết bằng **tiếng Việt**. Thuật ngữ kỹ thuật
-> (RFM, DBSCAN, FE-01, EPIC, ADR, v.v.) giữ nguyên tiếng Anh theo quy ước
-> ngành. Code, identifier, file path giữ tiếng Anh.
+> (RFM, DBSCAN, FE-01, EPIC, ADR, …) giữ nguyên tiếng Anh theo quy ước ngành. Code,
+> identifier và file path giữ tiếng Anh.
 
-Dự án nghiên cứu học thuật về **phân khúc khách hàng bằng học máy không
-giám sát (unsupervised machine learning)**, áp dụng lên bộ dữ liệu giao
-dịch bán lẻ **UCI Online Retail**.
+Dự án nghiên cứu **phân khúc khách hàng bằng học máy không giám sát**, áp dụng trên 7 bộ dữ liệu
+giao dịch bán lẻ (UCI Online Retail/II, Synthetic, Olist, REES46, Amazon, VN Marketplace), kèm một
+**hệ thống thông tin** hoàn chỉnh (FastAPI + React dashboard) để nạp dữ liệu, chạy phân cụm và xem
+kết quả.
 
-Mục tiêu: phân nhóm khách hàng thành các cụm có ý nghĩa hành vi, đồng
-thời so sánh 5 thuật toán clustering trong không gian đặc trưng cấp
-khách hàng dưới các điều kiện thí nghiệm có kiểm soát.
-
-> **Trước khi làm bất kỳ việc gì trong repo này**, hãy đọc
-> **[`AGENTS.md`](./AGENTS.md)** từ đầu đến cuối. AGENTS.md quy định
-> các ràng buộc bắt buộc cho mọi người đóng góp (kể cả AI agent).
-> README.md là tài liệu định hướng; AGENTS.md là tài liệu quy tắc.
+> **Trước khi làm bất kỳ việc gì trong repo**, đọc **[`AGENTS.md`](./AGENTS.md)** từ đầu đến cuối.
+> AGENTS.md là tài liệu **quy tắc bắt buộc** cho mọi contributor (kể cả AI agent); README này chỉ
+> là tài liệu định hướng.
 
 ---
 
 ## Mục lục
 
-1. [Dự án này là gì?](#1-d%E1%BB%B1-%C3%A1n-n%C3%A0y-l%C3%A0-g%C3%AC)
-2. [Trạng thái hiện tại](#2-tr%E1%BA%A1ng-th%C3%A1i-hi%E1%BB%87n-t%E1%BA%A1i)
-3. [Bắt đầu nhanh](#3-b%E1%BA%AFt-%C4%91%E1%BA%A7u-nhanh)
-4. [Cấu trúc Repository](#4-c%E1%BA%A5u-tr%C3%BAc-repository)
-5. [Bản đồ tài liệu — đọc cái gì trước](#5-b%E1%BA%A3n-%C4%91%E1%BB%93-t%C3%A0i-li%E1%BB%87u--%C4%91%E1%BB%8Dc-c%C3%A1i-g%C3%AC-tr%C6%B0%E1%BB%9Bc)
-6. [Phạm vi thuật toán](#6-ph%E1%BA%A1m-vi-thu%E1%BA%ADt-to%C3%A1n)
-7. [Chạy thí nghiệm](#7-ch%E1%BA%A1y-th%C3%AD-nghi%E1%BB%87m)
+1. [Giới thiệu](#1-giới-thiệu)
+2. [Kiến trúc hệ thống](#2-kiến-trúc-hệ-thống)
+3. [Cài đặt & chạy](#3-cài-đặt--chạy)
+   - [Cách 1 — Demo nhanh bằng Docker Compose (khuyên dùng)](#cách-1--demo-nhanh-bằng-docker-compose-khuyên-dùng)
+   - [Cách 2 — Chạy Local cho Dev/Researcher (Python + Node)](#cách-2--chạy-local-cho-devresearcher-python--node)
+   - [Cách 3 — Tái tạo số liệu bài báo](#cách-3--tái-tạo-số-liệu-bài-báo)
+4. [Xử lý sự cố thường gặp](#4-xử-lý-sự-cố-thường-gặp-troubleshooting)
+5. [Điều hướng tài liệu báo cáo](#5-điều-hướng-tài-liệu-báo-cáo)
+6. [Cấu trúc Repository](#6-cấu-trúc-repository)
+7. [Phạm vi thuật toán](#7-phạm-vi-thuật-toán)
 8. [Test, lint, format](#8-test-lint-format)
-9. [Quy tắc bảo mật dữ liệu và Git](#9-quy-t%E1%BA%AFc-b%E1%BA%A3o-m%E1%BA%ADt-d%E1%BB%AF-li%E1%BB%87u-v%C3%A0-git)
-10. [Quy trình đóng góp](#10-quy-tr%C3%ACnh-%C4%91%C3%B3ng-g%C3%B3p)
-11. [Giấy phép](#11-gi%E1%BA%A5y-ph%C3%A9p)
-12. [Bàn giao giai đoạn TEST](#12-b%C3%A0n-giao-giai-%C4%91o%E1%BA%A1n-test)
-13. [Bảng chú giải thuật ngữ](#13-b%E1%BA%A3ng-ch%C3%BA-gi%E1%BA%A3i-thu%E1%BA%ADt-ng%E1%BB%AF)
+9. [Quy tắc bảo mật dữ liệu và Git](#9-quy-tắc-bảo-mật-dữ-liệu-và-git)
+10. [Quy trình đóng góp](#10-quy-trình-đóng-góp)
+11. [Giấy phép](#11-giấy-phép)
 
 ---
 
-## 1. Dự án này là gì?
+## 1. Giới thiệu
 
-Đây là một dự án nghiên cứu **có tính tái lập (reproducible)** và
-**khóa methodology**. Mọi bước trong pipeline đều được tài liệu hóa,
-mọi thí nghiệm đều được ghi log, và mọi quyết định methodology đều
-được lưu thành ADR (Architecture Decision Record).
-
-**Tổng quan nhanh:**
+Đây là dự án nghiên cứu **có tính tái lập (reproducible)** và **khóa methodology**: mọi bước
+pipeline đều được tài liệu hóa, mọi thí nghiệm được ghi log, mọi quyết định methodology được lưu
+thành ADR trong [`docs/decisions/`](./docs/decisions/).
 
 | Hạng mục | Giá trị |
 | --- | --- |
-| Dataset | UCI Online Retail (primary); UCI Online Retail II (backup) |
-| Số dòng raw | 541,909 giao dịch |
-| Đơn vị mô hình hoá | Khách hàng (`CustomerID`) |
-| Số khách hàng trong ma trận cuối | **4,371** |
-| Không gian đặc trưng cuối | R¹⁴ — RFM Extended |
-| SHA-256 ma trận cuối | `ba54033e45525bf5123c2d9d3684b110676a84e81d4d505bb781a3be10980f9c` |
-| Số thuật toán benchmark | 5 (K-Means, Agglomerative, DBSCAN, GMM, Fuzzy C-Means) |
-| Số thí nghiệm đã chạy | EXP-01 → EXP-05 (185 runs) |
-| Preprocessing đang dùng | FE-06 C7 (median imputation + Yeo-Johnson + RobustScaler) |
+| Unit of analysis | Khách hàng (`CustomerID`) |
+| Feature space | R¹⁴ — RFM Extended (RFM + 11 behavioural features) |
+| Thuật toán benchmark | 5: K-Means, Agglomerative, DBSCAN, GMM, Fuzzy C-Means ([ADR-0003](./docs/decisions/0003-algorithm-scope.md)) |
+| Datasets | 7 bộ: Online Retail, Online Retail II, Synthetic, Olist, REES46, Amazon, VN Marketplace |
 | Research questions | RQ1 (thuật toán), RQ2 (preprocessing), RQ3 (stability) |
+| Kết quả đo | `reports/paper_tables/` → tổng hợp ở `docs/report_pack/06_assets/metrics_raw_for_plotting.md` |
 
-**Dự án này KHÔNG phải:**
-
-- Không phải cuộc thi "tìm ra model thắng cuộc" kiểu Kaggle. Không
-  thuật toán nào được gọi là "best", "winner", "optimal" cho đến khi
-  evaluation framework chạy xong và được duyệt.
-- Không phải tutorial. Mọi lựa chọn implementation đều có lý do
-  (rationale) được ghi trong ADR hoặc tài liệu methodology.
+**Dự án này KHÔNG phải:** cuộc thi tìm model thắng cuộc. Không thuật toán nào được gọi là
+"best"/"winner"/"optimal" cho đến khi evaluation framework chạy xong và được duyệt
+(AGENTS.md §2.5).
 
 ---
 
-## 2. Trạng thái hiện tại
+## 2. Kiến trúc hệ thống
 
-Pipeline được tổ chức thành **10 EPIC** xuyên suốt data, modelling,
-evaluation, và reporting.
+Hệ thống gồm **hai lớp**: (a) lớp nghiên cứu ML thuần Python trong `src/`, (b) lớp thông tin
+(API + dashboard) bọc quanh nó.
 
-- ✅ **EPIC-01 → EPIC-07**: đã hoàn thành.
-- 🟡 **EPIC-08**: đang chạy (active).
-- ⏳ **EPIC-09 → EPIC-10**: đang chờ.
+```mermaid
+flowchart LR
+    U([Người dùng: admin / marketer]) --> FE
 
-| Giai đoạn | Trạng thái | Đầu ra chính | Bằng chứng |
-| --- | --- | --- | --- |
-| DS-05 — Chọn dataset | ✅ Done | UCI Online Retail | [ADR-0001](./docs/decisions/0001-primary-dataset-uci-online-retail.md), [ADR-0002](./docs/decisions/0002-backup-dataset-uci-online-retail-ii.md) |
-| FE-01 — Audit dữ liệu | ✅ Done | Audit report | `reports/fe01/`, [docs/data_dictionary/](./docs/data_dictionary/) |
-| FE-02 — Làm sạch | ✅ Done | Cleaned dataset | `reports/fe02/` |
-| FE-03 — Phân tích outlier | ✅ Done | Outlier report | `reports/fe03/` |
-| FE-04 — Aggregate cấp khách hàng | ✅ Done | Customer-level base | `reports/fe04/`, [docs/research/FE04_Customer_Level_Aggregation.md](./docs/research/FE04_Customer_Level_Aggregation.md) |
-| FE-05 — Feature engineering | ✅ Done | 14 RFM Extended features | `reports/fe05/`, [docs/research/FE05_Customer_Feature_Engineering.md](./docs/research/FE05_Customer_Feature_Engineering.md) |
-| FE-06 — Transformation | ✅ Done | Final clustering dataset | `reports/fe06/`, [docs/research/FE06_Transformation_Final_Dataset.md](./docs/research/FE06_Transformation_Final_Dataset.md) |
-| EPIC-06 — Clustering adapters | ✅ Done | 5 algorithm adapters | [src/customer_segmentation/clustering/](./src/customer_segmentation/clustering/), [docs/research/ML0\*.md](./docs/research/) |
-| EPIC-07 — Controlled experiments | ✅ Done | EXP-01 → EXP-05 (185 runs) | `reports/exp01/..exp05/`, [docs/evaluation/EVA-01.md](./docs/evaluation/EVA-01.md) |
-| **EPIC-08 — Stability + ARI/AMI** | 🟡 **Active** | ARI/AMI/Hungarian outputs | [docs/evaluation/EVA-02.md](./docs/evaluation/EVA-02.md), [EVA-03.md](./docs/evaluation/EVA-03.md) |
-| EPIC-09 — Customer profiling | ⏳ Pending | Segment-level profiles | [docs/research/EPIC09_CP05_PLAN.md](./docs/research/EPIC09_CP05_PLAN.md) |
-| EPIC-10 — Visualization + report | ⏳ Pending | Final report, figures | (chưa scope chi tiết) |
+    subgraph FE["Frontend · React + Vite (dev) / Nginx (Docker)"]
+        FE1["Upload & Run tab"]
+        FE2["Results tab · bảng metric, biểu đồ, phân khúc"]
+        FE3["Ingestion tab · lịch thu thập dữ liệu"]
+    end
 
-Sơ đồ pipeline (DS-05 → EPIC-10) xem thêm ở §1 của
-[`docs/methodology/methodology_overview.md`](./docs/methodology/methodology_overview.md).
+    FE -->|"REST /api · JWT Bearer"| BE
+
+    subgraph BE["Backend · FastAPI (RBAC: ADMIN / MARKETER)"]
+        BE1["/api/auth · /api/datasets · /api/jobs · /api/results · /api/ingestion"]
+        BE2["Job manager · thread pool"]
+        BE3["SchemaMapper · upload → Parquet"]
+    end
+
+    BE -->|"SQLAlchemy + Alembic"| DB[("PostgreSQL<br/>users · datasets · jobs · runs<br/>metrics · segments · campaigns")]
+    BE -->|"đọc/ghi artefact"| FS[("File store<br/>Parquet lake · uploaded data<br/>result JSON (SHA-256)")]
+
+    BE -->|"gọi trực tiếp"| ML
+
+    subgraph ML["ML Core · src/customer_segmentation/"]
+        ML1["preprocessing · features · transformation"]
+        ML2["clustering · 5 thuật toán"]
+        ML3["evaluation · internal metrics, ARI/AMI"]
+        ML4["benchmark · 5 × N dataset"]
+        ML5["marketing engine · segment → campaign → budget → KPI"]
+    end
+
+    RAW[("data/raw/<br/>7 bộ dữ liệu gốc")] -.->|"offline benchmark"| ML
+    ML --> REP[("reports/<br/>bảng CSV/MD/TeX · hình PDF/SVG/PNG")]
+```
+
+- **Frontend** (`frontend/`): React 18 + Vite; dev proxy `/api` → `127.0.0.1:8000`; Docker dùng Nginx.
+- **Backend** (`backend/app/`): FastAPI, JWT auth, phân quyền `ADMIN` (ghi) / `MARKETER` (chỉ đọc).
+- **Database**: PostgreSQL 16 (Docker) hoặc SQLite (`backend/var/app.db`, local mặc định).
+- **ML Core** (`src/customer_segmentation/`): logic nghiên cứu tái sử dụng, không phụ thuộc web.
 
 ---
 
-## 3. Bắt đầu nhanh
+## 3. Cài đặt & chạy
+
+Một repo, ba kịch bản sử dụng. Chọn theo nhu cầu:
+
+| Bạn muốn… | Chọn cách |
+| --- | --- |
+| Xem nhanh toàn hệ thống (UI + API + DB) | **Cách 1** — Docker Compose |
+| Sửa code backend/frontend hoặc nghiên cứu ML | **Cách 2** — Local |
+| Tái tạo bảng/hình số liệu cho bài báo | **Cách 3** — Benchmark scripts |
+
+### Yêu cầu chung
+
+| Kịch bản | Yêu cầu |
+| --- | --- |
+| Cách 1 | Docker Engine 24+ và Docker Compose v2 (`docker compose version`) |
+| Cách 2 | Python 3.11+ (`3.12` cũng hỗ trợ), Node.js 18+ / npm, (tuỳ chọn) PostgreSQL 16 |
+| Cách 3 | Python 3.11+ và dữ liệu thô đặt đúng `data/raw/` (§3.3) |
+
+---
+
+### Cách 1 — Demo nhanh bằng Docker Compose (khuyên dùng)
+
+Dựng **PostgreSQL + FastAPI backend + React (Nginx)** chỉ với vài lệnh.
+
+**Bước 1. Chuẩn bị môi trường**
 
 ```bash
-# 1. Clone và vào repo
 git clone <repo-url> customer-segmentation-ml
 cd customer-segmentation-ml
-
-# 2. Tạo môi trường ảo (Python 3.11+)
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -e .          # cài package src/customer_segmentation ở chế độ editable
-
-# 3. Đặt dataset raw vào (KHÔNG commit — đã git-ignored)
-#    Vị trí kỳ vọng: data/raw/primary/Online Retail.xlsx
-#    Xem §9 để biết quy tắc đặt data.
-
-# 4. Chạy test (chạy được mà không cần raw data)
-pytest -q
+cp .env.example .env      # Docker Compose đọc file này tự động
 ```
 
-Nếu bạn chỉ muốn **đọc** (không chạy), có thể bỏ bước 3 và chỉ cần
-khám phá `docs/` và `src/`.
+Sửa `.env` nếu cần (mặc định đủ dùng cho demo). Các biến chính:
 
----
+| Biến | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `CS_JWT_SECRET` | `change-me-in-production` | Khoá ký JWT — **đổi khi triển khai thật** |
+| `CS_ADMIN_PASSWORD` / `CS_MARKETER_PASSWORD` | `admin123` / `marketer123` | Mật khẩu tài khoản demo seed |
+| `CS_MAX_UPLOAD_MB` | `256` | Giới hạn dung lượng upload |
+| `CS_DATABASE_URL` | `postgresql+psycopg://cs_user:cs_password@db:5432/customer_segmentation` | DB cho backend container |
 
-## 3a. Quick Start (Docker)
-
-Cách nhanh nhất để chạy **toàn bộ hệ thống** (PostgreSQL + FastAPI + React):
+**Bước 2. Build & chạy**
 
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
+
+Lần đầu mất vài phút (build image Python + Node). Container backend tự động:
+chờ `db` healthy → `alembic upgrade head` → `python -m backend.app.seed` (idempotent) → `uvicorn`.
+
+**Bước 3. Kiểm tra healthcheck**
+
+```bash
+curl -fsS http://localhost:8000/api/health      # → {"status":"ok", ...}
+docker compose ps                              # db / backend / frontend đều healthy / running
+```
+
+**Bước 4. Truy cập**
 
 | Dịch vụ | URL |
 | --- | --- |
@@ -146,25 +173,14 @@ docker compose up --build
 | API + Swagger UI | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5432` (user `cs_user`) |
 
-Khi container backend khởi động, entrypoint tự động chờ `db` healthy →
-`alembic upgrade head` → seed demo data (idempotent) → `uvicorn`.
-
-Không có Docker? Chạy local: `pip install -e ".[api]"` rồi
-`uvicorn backend.app.main:app --port 8000` (mặc định dùng SQLite tại
-`backend/var/app.db`) và `cd frontend && npm run dev`.
-
-### Tài khoản Demo & Phân quyền
-
-Seed tạo sẵn hai tài khoản (mật khẩu đặt qua `CS_ADMIN_PASSWORD` /
-`CS_MARKETER_PASSWORD` trong `.env`):
+**Bước 5. Đăng nhập tài khoản demo**
 
 | Tài khoản | Mật khẩu (dev) | Vai trò | Quyền |
 | --- | --- | --- | --- |
-| `admin` | `admin123` | `ADMIN` | Toàn quyền: upload/xóa dataset, chạy job, bật/tắt ingestion, xem kết quả. |
-| `marketer` | `marketer123` | `MARKETER` | Chỉ đọc: xem dataset, kết quả run, metrics, brief marketing. Các thao tác ghi trả `403 Forbidden`. |
+| `admin` | `admin123` | `ADMIN` | Upload/xoá dataset, chạy job, bật/tắt ingestion, xem kết quả |
+| `marketer` | `marketer123` | `MARKETER` | Chỉ đọc: dataset, kết quả run, metrics, marketing brief (thao tác ghi → `403`) |
 
-Đăng nhập tại dashboard (gợi ý tài khoản hiện ngay trên màn hình Login) hoặc
-qua API:
+Đăng nhập qua UI tại http://localhost:8080, hoặc qua API:
 
 ```bash
 curl -X POST http://localhost:8000/api/auth/login/json \
@@ -173,406 +189,237 @@ curl -X POST http://localhost:8000/api/auth/login/json \
 # → {"access_token": "...", "user": {"username": "admin", "role": "admin"}}
 ```
 
+Dừng hệ thống: `Ctrl+C`, sau đó `docker compose down` (thêm `-v` nếu muốn xoá luôn volume DB).
+
 ---
 
-## 3b. Hệ thống thông tin (Backend API + Dashboard + Auto Ingestion)
+### Cách 2 — Chạy Local cho Dev/Researcher (Python + Node)
 
-Ngoài phần nghiên cứu, repo còn là một **hệ thống thông tin** hoàn chỉnh:
+Phù hợp khi sửa code hoặc muốn debug trực tiếp. Không cần Docker (mặc định dùng SQLite).
 
-```
-            ┌──────────────────────────┐        ┌────────────────────────────┐
- Upload ───▶│  FastAPI backend         │───────▶│  research core             │
- (CSV/XLSX/ │  backend/app/            │        │  SchemaMapper → benchmark  │
-  Parquet)  │  /api/datasets/upload    │        │  → marketing engine        │
-            │  /api/jobs/run           │        └────────────────────────────┘
-            │  /api/results/{run_id}   │                   │
-            │  /api/ingestion/schedule │                   ▼
-            └──────────────────────────┘        ┌────────────────────────────┐
-                       ▲                        │  Parquet lake (SHA-256)    │
-                       │ REST                   │  ingestion/ + scheduler    │
-            ┌──────────────────────────┐        └────────────────────────────┘
-            │  React + Vite dashboard  │                   ▲
-            │  frontend/               │                   │ watch folder / mock API
-            └──────────────────────────┘        ┌────────────────────────────┐
-                                                │  nguồn dữ liệu TMĐT         │
-                                                └────────────────────────────┘
-```
-
-**Backend (FastAPI):**
+**Bước 1. Tạo môi trường ảo và cài dependencies**
 
 ```bash
-.venv/bin/python -m pip install -r backend/requirements.txt
-.venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-# API docs (Swagger): http://127.0.0.1:8000/docs
+python3.11 -m venv .venv          # hoặc python3.12
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e .                 # cài package src/customer_segmentation (editable)
+pip install -e ".[dev]"         # pytest, pytest-cov, ruff, black
+pip install -e ".[api]"         # FastAPI, SQLAlchemy, Alembic, PyJWT, psycopg (cho backend)
 ```
 
-| Endpoint | Chức năng | Quyền |
-| --- | --- | --- |
-| `POST /api/auth/login/json` | Đăng nhập JSON → JWT + thông tin user. | công khai |
-| `GET /api/auth/me` | Kiểm tra phiên đăng nhập. | đã đăng nhập |
-| `POST /api/datasets/upload` | Upload CSV/XLSX/Parquet/JSON + `column_mapping` JSON (multipart). | `admin` |
-| `GET /api/datasets` | Danh sách dataset đã upload. | mọi role |
-| `DELETE /api/datasets/{id}` | Xóa dataset. | `admin` |
-| `POST /api/jobs/run` | Chạy bất đồng bộ pipeline phân cụm, trả `job_id`. | `admin` |
-| `GET /api/jobs/{job_id}` | Trạng thái job (`QUEUED/RUNNING/SUCCEEDED/FAILED`). | mọi role |
-| `GET /api/results/{run_id}` | Bảng metric 5 thuật toán, cụm/phân khúc, brief marketing. | mọi role |
-| `POST /api/ingestion/schedule` | Bật/tắt lịch thu thập dữ liệu tự động. | `admin` |
-| `GET /api/ingestion/status` | Trạng thái scheduler ingestion. | mọi role |
+**Bước 2. Migrate database + seed demo data**
 
-**Metadata database (PostgreSQL qua SQLAlchemy + Alembic):** `users`,
-`datasets`, `jobs`, `runs`, `metrics`, `segments`, `marketing_campaigns`.
-Dữ liệu lớn (raw upload, Parquet, feature matrix, result JSON) vẫn nằm trên
-đĩa. Migration: `alembic upgrade head`. Seed: `python -m backend.app.seed`
-(idempotent; import sẵn 35 dòng benchmark từ
-`reports/paper_tables/benchmark_all_datasets.csv`).
+```bash
+# Mặc định SQLite tại backend/var/app.db (không cần cài PostgreSQL).
+alembic upgrade head
+python -m backend.app.seed
+```
 
-**Frontend (React + Vite):**
+Muốn dùng PostgreSQL local thay SQLite:
+
+```bash
+export CS_DATABASE_URL="postgresql+psycopg://cs_user:cs_password@localhost:5432/customer_segmentation"
+alembic upgrade head && python -m backend.app.seed
+```
+
+Seed tạo 2 user demo và (nếu có) import 35 dòng benchmark từ
+`reports/paper_tables/benchmark_all_datasets.csv` để dashboard có kết quả thật ngay.
+
+**Bước 3. Chạy backend (terminal 1)**
+
+```bash
+uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+# Swagger: http://127.0.0.1:8000/docs
+```
+
+**Bước 4. Chạy frontend (terminal 2)**
 
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173 (proxy /api → backend)
-npm test           # component tests (vitest)
-npm run build      # production bundle
+npm run dev        # http://localhost:5173, proxy /api → 127.0.0.1:8000
 ```
 
-**Benchmark đa bộ dữ liệu + xuất bảng/biểu đồ cho bài báo:**
+Đăng nhập bằng `admin` / `admin123` hoặc `marketer` / `marketer123`.
+
+**Bước 5. Chạy test**
 
 ```bash
-# 3 dataset: Online Retail, Online Retail II, synthetic ≥ 300k giao dịch
-.venv/bin/python scripts/run_cross_dataset_benchmark.py --help
-#  → reports/paper_tables/*.{csv,md,tex}
-#  → reports/paper_figures/*.{pdf,svg,png}  (PNG ≥ 300 DPI)
-
-# Marketing brief từ một segmentation manifest:
-.venv/bin/python scripts/run_marketing_engine.py \
-    --segmentation-manifest <run-dir>/segmentation_manifest.json --budget 10000
+pytest -q              # Python (chạy được không cần raw data)
+cd frontend && npm test  # component tests (vitest)
 ```
 
 ---
 
-## 4. Cấu trúc Repository
+### Cách 3 — Tái tạo số liệu bài báo
 
+Chạy lại benchmark 5 thuật toán × 7 dataset và xuất bảng/hình. **Cần dữ liệu thô đặt đúng chỗ.**
+
+**Bước 1. Đặt dữ liệu vào `data/raw/`** (toàn bộ `data/` đã git-ignored, không commit):
+
+| Dataset | Đường dẫn kỳ vọng |
+| --- | --- |
+| Online Retail (primary) | `data/raw/primary/Online Retail.xlsx` |
+| Online Retail II (backup) | `data/raw/backup/online_retail_II.xlsx` |
+| Olist | `data/raw/olist/*.csv` |
+| REES46 | `data/raw/rees46/2019-Nov.csv` |
+| Amazon | `data/raw/amazon/Amazon.csv` |
+| VN Marketplace | `data/raw/synthetic_vn/vn_marketplace_orders.parquet` |
+| Synthetic | `data/raw/external/synthetic_ecommerce.csv` |
+
+**Bước 2. Chạy benchmark (mất ~15–20 phút cho 7 dataset trên máy thường)**
+
+```bash
+.venv/bin/python scripts/run_cross_dataset_benchmark.py --help
+.venv/bin/python scripts/run_cross_dataset_benchmark.py            # tất cả
+.venv/bin/python scripts/run_cross_dataset_benchmark.py --dataset synthetic=30000 --no-figures  # thử nhanh
 ```
+
+Output: `reports/paper_tables/*.{csv,md,tex}` và `reports/paper_figures/*.{pdf,svg,png}`.
+
+**Bước 3. Xuất lại các hình đơn lẻ** (nhẹ, không chạy lại thuật toán):
+
+```bash
+.venv/bin/python scripts/export_individual_figures.py
+# → docs/report_pack/06_assets/figures/individual/*.{png,pdf,svg}
+```
+
+**Bước 4. Đồng bộ vào bộ hồ sơ báo cáo**
+
+```bash
+cp reports/paper_tables/* docs/report_pack/06_assets/tables/
+cp reports/paper_figures/* docs/report_pack/06_assets/figures/
+.venv/bin/python scripts/export_individual_figures.py
+```
+
+> Bảng số liệu thô tổng hợp sẵn ở
+> [`docs/report_pack/06_assets/metrics_raw_for_plotting.md`](./docs/report_pack/06_assets/metrics_raw_for_plotting.md)
+> (+ `.csv`) để tự vẽ lại mọi hình mà không cần chạy lại pipeline.
+
+---
+
+## 4. Xử lý sự cố thường gặp (Troubleshooting)
+
+| Triệu chứng | Nguyên nhân thường gặp | Cách khắc phục |
+| --- | --- | --- |
+| `Error starting userland proxy: listen tcp :8000: bind: address already in use` | Port 8000 đã bị tiến trình khác dùng | `lsof -i :8000` (hoặc `ss -ltnp \| grep 8000`) → kill tiến trình, hoặc đổi `"127.0.0.1:8001:8000"` trong `docker-compose.yml` / `--port 8001`. |
+| Port `8080` bị chiếm (Jenkins, Tomcat, proxy khác) | Dịch vụ khác đang nghe 8080 | Đổi mapping `"8090:80"` trong `docker-compose.yml` rồi mở http://localhost:8090 |
+| Port `5432` bị chiếm (đã có PostgreSQL local) | PostgreSQL sẵn trên máy | `docker compose stop db` và dùng DB local qua `CS_DATABASE_URL`, hoặc đổi `"5433:5432"` |
+| `Cannot connect to the Docker daemon` | Docker daemon chưa chạy | `sudo systemctl start docker` (Linux), hoặc mở Docker Desktop (macOS/Windows) |
+| `FileNotFoundError: ... Online Retail.xlsx` / benchmark báo thiếu dataset | Chưa đặt dữ liệu thô | Xem bảng đường dẫn §3.3 Bước 1; kiểm tra tên file có khoảng trắng: `'Online Retail.xlsx'` |
+| Upload lỗi `400` | Sai định dạng / thiếu `column_mapping` | Chấp nhận CSV/XLSX/Parquet/JSON; gửi kèm JSON `column_mapping` (xem `configs/schema_mapping_example.yaml`) |
+| Upload lỗi `413` | File vượt `CS_MAX_UPLOAD_MB` | Tăng biến trong `.env` rồi restart backend |
+| API trả `401 Unauthorized` | Thiếu / hết hạn JWT | Đăng nhập lại; header `Authorization: Bearer <token>`; token mặc định sống 720 phút (`CS_JWT_EXPIRE_MINUTES`) |
+| API trả `403 Forbidden` | Đăng nhập bằng `marketer` nhưng làm thao tác ghi | Dùng `admin`, hoặc chỉ thực hiện thao tác đọc |
+| Frontend gọi API lỗi CORS | Backend chưa cho phép origin | Thêm origin vào `CS_CORS_ORIGINS` (vd. `http://localhost:5173`) rồi restart |
+| Job kẹt `QUEUED` | Hết worker / job lỗi | Kiểm tra `CS_JOB_WORKERS`, xem log backend và trạng thái `GET /api/jobs/{job_id}` |
+| `pytest` lỗi import `customer_segmentation` | Chưa `pip install -e .` | Chạy lại trong `.venv`: `pip install -e ".[dev]"` |
+
+---
+
+## 5. Điều hướng tài liệu báo cáo
+
+Bộ hồ sơ báo cáo đầy đủ nằm ở **[`docs/report_pack/`](./docs/report_pack/README.md)**.
+
+| Bạn cần… | Mở |
+| --- | --- |
+| Bộ hồ sơ báo cáo (mục lục gốc) | [`docs/report_pack/README.md`](./docs/report_pack/README.md) |
+| User stories (18 stories, 6 epic) | [`01_user_stories/user_stories.md`](./docs/report_pack/01_user_stories/user_stories.md) |
+| SRS (IEEE 830, FR/NFR + traceability) | [`02_srs/srs.md`](./docs/report_pack/02_srs/srs.md) |
+| SDD (kiến trúc 3 tầng, ERD, API) | [`03_sdd/sdd.md`](./docs/report_pack/03_sdd/sdd.md) · [ERD](./docs/report_pack/03_sdd/erd_database.md) |
+| STD testing (white/black/E2E/perf) | [`04_std_testing/std_overview.md`](./docs/report_pack/04_std_testing/std_overview.md) |
+| POC experiments (7 dataset, benchmark, marketing) | [`05_poc_experiments/poc_summary.md`](./docs/report_pack/05_poc_experiments/poc_summary.md) |
+| **Số liệu thô để tự vẽ hình** | [`06_assets/metrics_raw_for_plotting.md`](./docs/report_pack/06_assets/metrics_raw_for_plotting.md) · [`.csv`](./docs/report_pack/06_assets/metrics_raw_for_plotting.csv) |
+| **Hình đơn lẻ** (chỉ mục + 7 hình) | [`06_assets/figures/individual/`](./docs/report_pack/06_assets/figures/individual/README.md) |
+| Bảng LaTeX cho bài báo | [`06_assets/tables/`](./docs/report_pack/06_assets/tables/) |
+| Kiến trúc dữ liệu | [`docs/architecture/`](./docs/architecture/) |
+| Output nghiên cứu sinh ra | [`reports/`](./reports/) (git-ignored) |
+
+Tài liệu methodology & quyết định: [`docs/methodology/`](./docs/methodology/),
+[`docs/decisions/`](./docs/decisions/), [`docs/evaluation/`](./docs/evaluation/),
+[`docs/experiment_logs/`](./docs/experiment_logs/).
+
+---
+
+## 6. Cấu trúc Repository
+
+```text
 customer-segmentation-ml/
 ├── README.md                 ← file này
-├── AGENTS.md                 ← quy tắc cho mọi contributor (ĐỌC TRƯỚC)
+├── AGENTS.md                 ← quy tắc bắt buộc cho contributor (ĐỌC TRƯỚC)
 ├── LICENSE                   ← MIT
-├── .gitignore
-├── .env.example
-├── requirements.txt
-├── pyproject.toml
-├── conftest.py
+├── .env.example              ← biến môi trường cho Docker Compose
+├── docker-compose.yml        ← db (PostgreSQL 16) + backend + frontend
+├── alembic.ini
+├── requirements.txt · pyproject.toml · conftest.py
 │
-├── configs/                  ← toàn bộ YAML config (datasets, features, clustering, experiments)
-│
-├── data/                     ← TOÀN BỘ data đã git-ignored
-│   ├── raw/{primary,backup}/    file UCI (git-ignored, chỉ .gitkeep tracked)
-│   ├── interim/                  intermediate artefacts (git-ignored)
-│   ├── processed/                modelling-ready datasets (git-ignored)
-│   └── external/                 external reference data (git-ignored)
-│
-├── docs/                     ← tài liệu con người đọc (tất cả tracked)
-│   ├── methodology/              RQ1..RQ3, study design, benchmarking protocol
-│   ├── data_dictionary/          column-level reference cho raw + derived data
-│   ├── decisions/                ADR-0001 → ADR-NNNN
-│   ├── experiment_logs/          per-experiment reproducibility log
-│   ├── research/                 per-stage research notes + algorithm comparison
-│   └── evaluation/               EVA-01 → EVA-05 evaluation reports
-│
-├── notebooks/                ← numbered exploratory notebooks (1 folder / stage)
-│
-├── src/customer_segmentation/
-│   ├── data/                 ← loaders, validators, schema, audit, SchemaMapper (adapter đa schema)
-│   ├── preprocessing/        ← cleaning, missing values, duplicates, outliers
-│   ├── aggregation/          ← customer-level aggregation
-│   ├── features/             ← RFM, extended features, validation, selection
-│   ├── transformation/       ← skewness correction, pipelines, scaling, fill
-│   ├── clustering/           ← 5 algorithms + framework + dbscan_tuning (k-distance, grid search)
-│   ├── evaluation/           ← internal metrics, stability, runtime, comparison
-│   ├── profiling/            ← customer-level segment profiles (CP-01 → CP-05)
-│   ├── benchmark/            ← cross-dataset benchmark harness (5 thuật toán × N dataset)
-│   ├── marketing/            ← MKT-01..05 optimisation engine (segment → campaign → budget → KPI)
-│   ├── ingestion/            ← Connector + Scheduler + Parquet lake (auto ingestion)
-│   ├── config/               ← shared config utilities
-│   └── outlier_analysis/     ← outlier detection và reporting
-│
-├── backend/                  ← FastAPI REST API (information system)
-│   ├── app/
-│   │   ├── main.py             endpoints /api/*
-│   │   ├── pipeline.py        job computation (benchmark + marketing)
-│   │   ├── datasets.py        upload → SchemaMapper → Parquet
-│   │   ├── jobs.py            thread-pool job manager (JSON-persisted)
-│   │   ├── store.py           dataset / result metadata stores
-│   │   ├── schemas.py         pydantic request/response models
-│   │   └── settings.py        env-driven configuration
-│   └── requirements.txt
-│
+├── configs/                  ← YAML config (datasets, features, clustering, experiments)
+├── data/                     ← dữ liệu (git-ignored, chỉ .gitkeep tracked)
+│   ├── raw/{primary,backup,olist,rees46,amazon,synthetic_vn}/ + external/
+│   ├── interim/ · processed/ · external/ · prototype/
+├── docs/                     ← tài liệu tracked
+│   ├── methodology/ · data_dictionary/ · decisions/ (ADR) · experiment_logs/
+│   ├── research/ · evaluation/ · architecture/ · system/ · testing/
+│   └── report_pack/          ← bộ hồ sơ báo cáo (xem §5)
+├── notebooks/                ← exploratory notebooks theo stage
+├── src/customer_segmentation/ ← ML core (preprocessing, features, clustering, benchmark, marketing, ingestion…)
+├── backend/                  ← FastAPI REST API + Alembic + seed
 ├── frontend/                 ← React + Vite dashboard
-│   └── src/
-│       ├── App.jsx             tabs: Upload & Run · Results · Ingestion
-│       ├── api.js              REST client + job polling
-│       └── components/         ColumnMapping · AlgorithmTable · SegmentCards · MarketingPanel · IngestionPanel
-│
-├── scripts/                  ← CLI entry points (run_*.py cho mỗi stage)
-│
-├── tests/                    ← pytest tests (chạy không cần raw data)
-│   ├── backend/                API tests (TestClient)
-│   └── integration/            end-to-end tests (foreign schema → pipeline → results)
-│
-└── reports/                  ← generated reports + figures (TOÀN BỘ git-ignored)
-    ├── fe01/ .. fe06/           FE-stage reports
-    ├── exp01/ .. exp05/         experiment results
-    ├── eva01/                   EVA-01 evaluation outputs
-    ├── evaluation_results/      EPIC-08 outputs
-    ├── experiment_results/      cross-experiment aggregates
-    ├── paper_tables/            benchmark CSV / Markdown / LaTeX
-    ├── paper_figures/           benchmark figures (PDF / SVG / PNG ≥ 300 DPI)
-    └── marketing/               marketing briefs (JSON / Markdown)
+├── scripts/                  ← CLI entry points (run_*.py, export_individual_figures.py)
+├── tests/                    ← pytest (+ backend/, integration/, e2e/)
+├── archive/                  ← script/report legacy đã retire (không dùng nữa)
+└── reports/                  ← output sinh ra (git-ignored)
 ```
 
-> Mọi thư mục con trong `data/` và `reports/` đều **git-ignored**. Chỉ
-> file placeholder `.gitkeep` được track để giữ cấu trúc sau khi clone.
-
 ---
 
-## 5. Bản đồ tài liệu — đọc cái gì trước
+## 7. Phạm vi thuật toán
 
-Nếu bạn mới tham gia dự án, **đọc theo thứ tự dưới đây**.
+5 thuật toán được benchmark (theo [ADR-0003](./docs/decisions/0003-algorithm-scope.md)):
 
-### 5.1 Quy tắc vận hành (đọc đầu tiên)
-
-- **[`AGENTS.md`](./AGENTS.md)** — ràng buộc bắt buộc cho mọi
-  contributor và AI agent.
-  - §1: đọc repo trước khi sửa.
-  - §2: global principles (research integrity, phase isolation, data integrity, scope control, v.v.).
-  - §3: stage-by-stage guardrails.
-  - §4: required workflow cho mọi non-trivial change.
-  - §5: forbidden shortcuts.
-  - §6: escalation — khi nào dừng và hỏi mentor.
-  - §2.12: data privacy (không commit raw/processed data).
-
-### 5.2 Methodology (đọc thứ hai)
-
-- **[`docs/methodology/research_questions.md`](./docs/methodology/research_questions.md)** —
-  RQ1, RQ2, RQ3 với population, feature space, algorithm scope,
-  metric treatment, và interpretation boundary.
-- **[`docs/methodology/methodology_overview.md`](./docs/methodology/methodology_overview.md)** —
-  study design, benchmarking protocol, pipeline map.
-- **[`docs/methodology/README.md`](./docs/methodology/README.md)** —
-  document index cho thư mục methodology.
-
-### 5.3 Data dictionary (đọc thứ ba)
-
-- **[`docs/data_dictionary/data_dictionary.md`](./docs/data_dictionary/data_dictionary.md)** —
-  mọi cột raw: kiểu, vai trò, missing rate, unique values, business
-  meaning.
-- **[`docs/data_dictionary/dataset_schema.csv`](./docs/data_dictionary/dataset_schema.csv)** —
-  schema dạng machine-readable.
-- **[`docs/data_dictionary/initial_data_profile.md`](./docs/data_dictionary/initial_data_profile.md)** —
-  snapshot trước khi làm sạch.
-
-### 5.4 Decisions / ADRs (đọc khi cần biết lý do "tại sao")
-
-- **[`docs/decisions/README.md`](./docs/decisions/README.md)** — index
-  các decision.
-- **[`ADR-0001`](./docs/decisions/0001-primary-dataset-uci-online-retail.md)** —
-  chọn primary dataset.
-- **[`ADR-0002`](./docs/decisions/0002-backup-dataset-uci-online-retail-ii.md)** —
-  backup dataset.
-- **[`ADR-0003`](./docs/decisions/0003-algorithm-scope.md)** —
-  **5-algorithm benchmark (K-Medoids OUT OF SCOPE)** — ADR quan trọng
-  nhất cho mọi quyết định về clustering.
-- **[`ADR-0004`](./docs/decisions/0004-research-questions.md)** —
-  định nghĩa chính thức RQ1, RQ2, RQ3.
-
-### 5.5 Research documents (đọc khi cần deep-dive theo stage)
-
-- **[`docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md`](./docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md)** —
-  tổng hợp theory + experimental của 5 thuật toán × 185 runs.
-  **Đọc file này trước khi thảo luận bất kỳ câu hỏi "thuật toán nào
-  best" nào.**
-- **[`docs/research/FE04_Customer_Level_Aggregation.md`](./docs/research/FE04_Customer_Level_Aggregation.md)** —
-  rationale cho aggregation cấp khách hàng.
-- **[`docs/research/FE05_Customer_Feature_Engineering.md`](./docs/research/FE05_Customer_Feature_Engineering.md)** —
-  thiết kế 14-feature RFM Extended.
-- **[`docs/research/FE06_Transformation_Final_Dataset.md`](./docs/research/FE06_Transformation_Final_Dataset.md)** —
-  rationale cho C7 (median + Yeo-Johnson + RobustScaler).
-- **[`docs/research/ML01_Clustering_Experiment_Framework.md`](./docs/research/ML01_Clustering_Experiment_Framework.md)** —
-  framework cho clustering experiment.
-- **[`docs/research/ML02_KMeans.md`](./docs/research/ML02_KMeans.md)**,
-  **[`ML03_Hierarchical_Clustering.md`](./docs/research/ML03_Hierarchical_Clustering.md)**,
-  **[`ML04_DBSCAN.md`](./docs/research/ML04_DBSCAN.md)**,
-  **[`ML05_GMM.md`](./docs/research/ML05_GMM.md)**,
-  **[`ML06_Fuzzy_CMeans.md`](./docs/research/ML06_Fuzzy_CMeans.md)** —
-  design notes cho từng thuật toán.
-- **[`docs/research/EXP01_baseline_experiment_PLAN.md`](./docs/research/EXP01_baseline_experiment_PLAN.md)**,
-  **[`EXP02_cluster_number_PLAN.md`](./docs/research/EXP02_cluster_number_PLAN.md)**,
-  **[`EXP05_stability_reproducibility_PLAN.md`](./docs/research/EXP05_stability_reproducibility_PLAN.md)** —
-  plan cho từng experiment.
-- **[`docs/research/EPIC06_DOCUMENTATION_CONTRACT.md`](./docs/research/EPIC06_DOCUMENTATION_CONTRACT.md)** —
-  EPIC-06 documentation contract.
-- **[`docs/research/EPIC09_CP05_PLAN.md`](./docs/research/EPIC09_CP05_PLAN.md)** —
-  plan cho EPIC-09 customer profiling.
-- **[`docs/research/review/`](./docs/research/review/)** —
-  deferred / future-work notes (RFM-only comparison, v.v.).
-
-### 5.6 Evaluation reports
-
-- **[`docs/evaluation/EVA-01.md`](./docs/evaluation/EVA-01.md)** —
-  baseline + K-sweep + hyperparameter review.
-- **[`docs/evaluation/EVA-02.md`](./docs/evaluation/EVA-02.md)** —
-  preprocessing sensitivity (EXP-04).
-- **[`docs/evaluation/EVA-03.md`](./docs/evaluation/EVA-03.md)** —
-  stability + reproducibility (EXP-05).
-- **[`docs/evaluation/EVA-04.md`](./docs/evaluation/EVA-04.md)**,
-  **[`EVA-05.md`](./docs/evaluation/EVA-05.md)** —
-  cross-experiment synthesis.
-- **[`docs/evaluation/CP-01.md`](./docs/evaluation/CP-01.md)** →
-  **[`CP-05.md`](./docs/evaluation/CP-05.md)** —
-  protocol cho customer profiling (EPIC-09).
-
-### 5.7 Experiment logs
-
-- **[`docs/experiment_logs/README.md`](./docs/experiment_logs/README.md)** —
-  các trường bắt buộc và quy ước đặt tên cho mỗi run.
-
----
-
-## Ma trận liên kết chéo (cross-reference)
-
-Bảng đây cho thấy **mỗi câu hỏi thường gặp → tài liệu nào đọc trước →
-đọc tiếp cái gì**, giúp tra cứu nhanh theo nhu cầu:
-
-| Bạn muốn biết… | Đọc tài liệu này trước | …rồi đọc tiếp |
-| --- | --- | --- |
-| Tổng quan dự án | [README.md](./README.md) | [AGENTS.md](./AGENTS.md) §1 |
-| Quy tắc bắt buộc khi đóng góp | [AGENTS.md](./AGENTS.md) §2, §4, §5 | [AGENTS.md](./AGENTS.md) §6 (escalation) |
-| Research question RQ1/RQ2/RQ3 | [docs/methodology/research_questions.md](./docs/methodology/research_questions.md) | [ADR-0004](./docs/decisions/0004-research-questions.md) |
-| Tại sao K-Medoids bị out | [ADR-0003](./docs/decisions/0003-algorithm-scope.md) | [docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md](./docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md) §6 |
-| Ý nghĩa từng cột trong raw data | [docs/data_dictionary/data_dictionary.md](./docs/data_dictionary/data_dictionary.md) | [scripts/run_fe01_audit.py](./scripts/run_fe01_audit.py) |
-| So sánh 5 thuật toán | [docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md](./docs/research/ALGORITHM_THEORY_AND_EXPERIMENTAL_COMPARISON.md) | [docs/evaluation/EVA-01.md](./docs/evaluation/EVA-01.md) → [EVA-02.md](./docs/evaluation/EVA-02.md) → [EVA-03.md](./docs/evaluation/EVA-03.md) |
-| Cách chạy 1 experiment | README.md §7 | [docs/research/EXP01_baseline_experiment_PLAN.md](./docs/research/EXP01_baseline_experiment_PLAN.md) |
-| Cách viết experiment log | [docs/experiment_logs/README.md](./docs/experiment_logs/README.md) | [AGENTS.md](./AGENTS.md) §2.7 |
-| Quy trình mở PR | [AGENTS.md](./AGENTS.md) §4 | [.github/PULL_REQUEST_TEMPLATE.md](./.github/PULL_REQUEST_TEMPLATE.md) |
-| Quy tắc không commit data | [AGENTS.md](./AGENTS.md) §2.12 | [.gitignore](./.gitignore) |
-
----
-
-## 6. Phạm vi thuật toán
-
-5 thuật toán clustering được benchmark (theo [ADR-0003](./docs/decisions/0003-algorithm-scope.md)):
-
-| # | Thuật toán | Loại | Hỗ trợ random seed |
+| # | Thuật toán | Loại | Random seed |
 | - | --- | --- | --- |
-| 1 | **K-Means** | Hard centroid-based | Có (trục `init`) |
-| 2 | **Agglomerative Clustering** | Hierarchical, Ward linkage | Không (deterministic) |
-| 3 | **DBSCAN** | Density-based; noise label = -1 | Không (deterministic) |
-| 4 | **Gaussian Mi Mixture Model (GMM)** | Probabilistic, soft membership | Có (EM init) |
-| 5 | **Fuzzy C-Means** | Soft/fuzzy; Bezdek update | Có (Dirichlet init) |
+| 1 | **K-Means** | Hard centroid-based | Có (`init`) |
+| 2 | **Agglomerative** | Hierarchical, Ward linkage | Không (deterministic) |
+| 3 | **DBSCAN** | Density-based; noise = `-1` | Không (deterministic) |
+| 4 | **GMM** | Probabilistic, soft membership | Có (EM init) |
+| 5 | **Fuzzy C-Means** | Soft/fuzzy, Bezdek update | Có (Dirichlet init) |
 
-**K-Medoids là OUT OF SCOPE** trong giai đoạn nghiên cứu này. Việc bổ
-sung cần một ADR mới (xem ADR-0003 §Alternatives).
-
-Sensitivity analysis per-algorithm được tài liệu hoá trong EXP-03. Quy
-trình chọn: **Silhouette → Davies-Bouldin → Calinski-Harabasz**. Trạng
-thái lựa chọn là `WORKING_SELECTED`, **không phải final approved** — chờ
-EPIC-08 validate.
-
----
-
-## 7. Chạy thí nghiệm
-
-Mỗi giai đoạn pipeline có một CLI entry point trong `scripts/`.
-
-```bash
-# Feature-engineering stages (FE-01 → FE-06)
-python scripts/run_fe01_audit.py
-python scripts/run_fe02_cleaning.py
-python scripts/run_fe03_outlier_analysis.py
-python scripts/run_fe04_aggregation.py
-python scripts/run_fe05_feature_engineering.py
-python scripts/run_fe06_transformation.py
-
-# Controlled experiments (EPIC-07)
-python scripts/run_exp01_baseline.py
-python scripts/run_exp02_cluster_number.py
-python scripts/run_exp03_hyperparameter_search.py
-python scripts/run_exp04_preprocessing_feature_set.py
-python scripts/run_exp05_stability.py
-
-# Evaluation / profiling (EPIC-08, EPIC-09)
-python scripts/run_eva01.py
-python scripts/run_eva02.py
-python scripts/run_eva03.py
-python scripts/run_cp01.py .. scripts/run_cp05.py
-```
-
-Mỗi script:
-- đọc YAML config tương ứng từ `configs/`,
-- ghi output vào `/reports/<stage>/`,
-- in SHA-256 của input dataset và output artefact,
-- **không bao giờ** modify input data.
-
-Chạy full pipeline:
-
-```bash
-python scripts/run_pipeline.py
-```
-
-> Tất cả các file trong `reports/` được **git-ignored** — bạn sẽ thấy
-> output nhưng output này không commit được.
+**K-Medoids là OUT OF SCOPE** trong giai đoạn này (bổ sung cần ADR mới). Thứ tự tham khảo khi chọn:
+**Silhouette → Davies-Bouldin → Calinski-Harabasz**; trạng thái lựa chọn là `WORKING_SELECTED`,
+**không phải final approved**.
 
 ---
 
 ## 8. Test, lint, format
 
 ```bash
-# Tất cả tests
-pytest -q
-
-# Có coverage
+pytest -q                                          # toàn bộ test (không cần raw data)
 pytest --cov=customer_segmentation --cov-report=term-missing
+pytest tests/test_export_individual_figures.py -v   # test một file
 
-# Một test file
-pytest tests/test_metrics.py -v
+ruff check .          # lint
+black --check .       # format check (sửa: black .)
 ```
 
-```bash
-# Lint
-ruff check .
-
-# Format (in-place)
-ruff format .
-black .
-```
-
-Tests được thiết kế để **chạy được mà không cần raw data** — chúng pass
-trên CI và trên máy của mọi contributor ngay sau khi clone.
+Frontend: `cd frontend && npm test` (vitest).
 
 ---
 
 ## 9. Quy tắc bảo mật dữ liệu và Git
 
 > Quy tắc đầy đủ: **[`AGENTS.md`](./AGENTS.md)** §2.11, §2.12, §6.
-> **Đọc AGENTS.md trước commit đầu tiên của bạn.**
 
-Tóm tắt các ràng buộc không thể thương lượng:
-
-1. **Không bao giờ** commit raw, interim, processed, hay external data.
-   `data/**` đã git-ignored.
-2. **Không bao giờ** commit generated reports hay figures. `reports/**`
-   đã git-ignored.
-3. **Không bao giờ** commit file dataset chính
-   `data/raw/primary/Online Retail.xlsx`. Đổi tên hoặc di chuyển nó
-   cần một ADR.
-4. **Không bao giờ** tự ý bịa data, kết quả, tham khảo, hoặc methodology.
-5. **Không bao giờ** gọi bất kỳ thuật toán/feature nào là "best",
-   "winner", "recommended", "optimal" trước khi evaluation đầy đủ
-   được duyệt.
-6. **Luôn** ghi mọi quyết định methodology hoặc engineering vào
-   `docs/decisions/` (template ADR).
-7. **Luôn** ghi mọi experiment run vào `docs/experiment_logs/`.
+1. **Không bao giờ** commit raw/interim/processed/external data — `data/**` đã git-ignored.
+2. **Không bao giờ** commit generated reports/figures — `reports/**` đã git-ignored.
+3. **Không bao giờ** commit dataset chính `data/raw/primary/Online Retail.xlsx`; đổi tên/di chuyển cần ADR.
+4. **Không bao giờ** bịa data, kết quả, tham khảo hoặc methodology.
+5. **Không bao giờ** gọi thuật toán/feature là "best"/"winner"/"optimal" trước khi evaluation được duyệt.
+6. **Luôn** ghi quyết định methodology/engineering vào `docs/decisions/` (ADR).
+7. **Luôn** ghi experiment run vào `docs/experiment_logs/`.
+8. **Không** commit `.env` (đã git-ignored) — chỉ commit `.env.example`.
 
 ---
 
@@ -580,108 +427,18 @@ Tóm tắt các ràng buộc không thể thương lượng:
 
 > Quy trình đầy đủ: **[`AGENTS.md`](./AGENTS.md)** §4.
 
-1. Xác nhận task ID của bạn (ví dụ: `FE-04`, `EXP-02`, `EVA-02`).
-2. Tạo feature branch:
-   ```bash
-   git checkout -b <task-id>/<short-name>
-   ```
-   Ví dụ: `fe05/add-diversity-features`, `exp02/k-sweep-fix`,
-   `sonhoang/algorithm-comparison`.
-3. Chỉ implement đúng scope của task được giao. **Không** tự ý "cải
-   thiện methodology" — hãy báo cáo lên thay vì tự sửa.
-4. Thêm hoặc cập nhật tests trong `tests/`.
-5. Cập nhật `docs/` nếu bạn thay đổi methodology, configuration, hoặc
-   data dictionary.
-6. Chạy `ruff check .`, `black --check .`, và `pytest` ở local.
+1. Xác nhận task ID (vd. `FE-04`, `EXP-02`, `EVA-02`).
+2. Tạo branch: `git checkout -b <task-id>/<short-name>` (vd. `fe05/add-diversity-features`).
+3. Chỉ implement đúng scope; không tự "cải thiện methodology" — báo cáo thay vì tự sửa.
+4. Thêm/cập nhật test trong `tests/`.
+5. Cập nhật `docs/` khi thay đổi methodology/config/data dictionary.
+6. Chạy `ruff check .`, `black --check .`, `pytest` ở local.
 7. Nếu có quyết định methodology, **viết ADR trước khi mở PR**.
-8. Mở PR dùng template
-   [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md).
-   Điền: task ID, description, files changed, validation performed,
-   research impact, reproducibility notes.
-9. **Chờ** human review. **Không tự merge.**
-
-**Chiến lược nhánh (branching strategy):**
-
-| Branch | Vai trò |
-| --- | --- |
-| `master` | Branch default cũ (giữ cho compatibility). |
-| `main` | Branch default mới (khuyến nghị cho PR mới). |
-| `develop` | Branch tích hợp cho release kế tiếp. |
-| `feat/`, `fix/`, `chore/`, `docs/`, `test/` | Branch theo task (ví dụ: `fe05/...`). |
-| `<author>/<short-name>` | Branch cá nhân (ví dụ: `sonhoang/...`). |
+8. Mở PR dùng [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md).
+9. **Chờ human review. Không tự merge.**
 
 ---
 
 ## 11. Giấy phép
 
-Dự án phát hành theo **MIT License**. Xem
-[`LICENSE`](./LICENSE) để biết nội dung đầy đủ.
-
----
-
-## 12. Bàn giao giai đoạn TEST
-
-> Phần này mô tả **trạng thái technical implementation**, KHÔNG đồng
-> nghĩa với **research approval** (xem `AGENTS.md` §2.10). Mọi quyết
-> định methodology cuối cùng thuộc về mentor / human researcher.
-
-**Báo cáo handoff hiện hành**:
-[`docs/system/DEV-10_handoff_report.md`](./docs/system/DEV-10_handoff_report.md)
-là điểm vào cho prototype layer (`DEV-02` → `DEV-09`) và cách chạy test
-trên dữ liệu thật UCI Online Retail. Đọc báo cáo đó trước khi chạy
-bất kỳ lệnh `scripts/dev0*.py` nào.
-
-**Verdict hiện tại (theo DEV-10):** `TECHNICALLY_IMPLEMENTED`.
-
-- Pipeline `DEV-02 → DEV-05` đã chạy được trên dữ liệu thật
-  (`data/raw/primary/Online Retail.xlsx`, 541,909 giao dịch → 4,371
-  customers × 14 features) và trên synthetic fixture.
-- 5 thuật toán benchmark (`ADR-0003`) đều được DEV-04 wrap và DEV-05
-  evaluate: K-Means, Agglomerative, DBSCAN, GMM, Fuzzy C-Means.
-- Test suite gần nhất: **2,094 passed, 1 skipped** (tổng 3,563
-  collectible tests; lệnh + reproduction xem DEV-10 §4).
-- Source code production: **0 file changed** trong lượt closeout tài
-  liệu này. Methodology: **0 file changed**.
-
-**Open gates** — KHÔNG tự ý giải; chờ owner / mentor:
-
-- **DBSCAN parameter tuning** (D-DEV04-ML04-01): trên dữ liệu thật với
-  config `WORKING_ASSUMPTION` hiện tại cho 100% noise. Methodology gate.
-- **MKT-01..MKT-05 framework**: researcher tạo, owner / mentor duyệt.
-  Hiện `ABSENT`.
-- **Owner decisions còn PENDING_REVIEW**: OQ-D05, OQ-D07-01/03/04/05,
-  SYS-01 OQ-01/02/03/05. SYS-02 vẫn `DRAFT`.
-- **EPIC-08 / EPIC-09 / EPIC-10**: chưa có final scope approval.
-- **K-01** (missing preprocessed log `pp_ecd1dc6aa1a9069ee85eea53.log`):
-  owner quyết định.
-
-**Implementation artifacts liên quan:**
-
-- Prototype source: `src/customer_segmentation/{prototype,dataset_management}/`.
-- Prototype CLI: `scripts/dev02_import_dataset.py` → `scripts/dev09_run_pipeline.py`.
-- Prototype configs: `configs/dev02_*.yaml` → `configs/dev09_*.yaml`.
-- Prototype tests: `tests/test_dev0*_*.py` (156 file).
-- Implementation logs: `docs/system/DEV-01_*.md` → `docs/system/DEV-10_*.md`.
-
----
-
-## 13. Bảng chú giải thuật ngữ
-
-| Thuật ngữ | Ý nghĩa |
-| --- | --- |
-| **RFM** | Recency, Frequency, Monetary — mô hình 3-feature kinh điển cho customer value. |
-| **RFM Extended** | RFM + 11 extended behavioural feature (tổng 14). Xem [docs/research/FE05_Customer_Feature_Engineering.md](./docs/research/FE05_Customer_Feature_Engineering.md). |
-| **FE-01 → FE-06** | Các stage feature-engineering: audit → cleaning → outlier → aggregation → engineering → transformation. |
-| **EPIC-01 → EPIC-10** | Các nhóm pipeline từ dataset selection đến visualization. |
-| **EXP-01 → EXP-05** | Các controlled experiment (baseline, K-sweep, hyperparameter, preprocessing sensitivity, stability). |
-| **EVA-01 → EVA-05** | Các evaluation report. |
-| **CP-01 → CP-05** | Các protocol customer profiling (EPIC-09). |
-| **RQ1, RQ2, RQ3** | Official Research Questions (theo [ADR-0004](./docs/decisions/0004-research-questions.md)). |
-| **ADR** | Architecture Decision Record. Một file / quyết định trong [docs/decisions/](./docs/decisions/). |
-| **ML-01 → ML-06** | Tài liệu thiết kế machine-learning: framework + 5 algorithm design notes. |
-| **C0 → C7** | Các scenario preprocessing. **C7** = median + Yeo-Johnson + RobustScaler (working config). |
-| **K** | Số cluster (điều trị per-experiment; không có "best K"). |
-| **Working Assumption** | Cờ trạng thái: "đã implement nhưng chưa được duyệt là final". |
-| **WORKING_SELECTED** | Trạng thái lựa chọn hyperparameter của EXP-03 — chờ EPIC-08 validate. |
-| **SHA-256** | Hash cryptographic dùng để verify dataset (`data/processed/final_clustering_dataset.parquet` có một cái). |
-| **DBSCAN noise** | Điểm được gán label `-1`. Loại trừ khỏi internal metrics và WCSS. |
+MIT License — xem [`LICENSE`](./LICENSE).

@@ -1,7 +1,7 @@
 # Report Pack · Bộ hồ sơ báo cáo NCKH
 
 > **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
-> **Cập nhật:** 2026-12-17 (Phase D hoàn tất) · **Tổng:** 70 file · ~13 MB (bao gồm ảnh/hình)
+> **Cập nhật:** 2026-12-18 (Phase E2: lint 0 lỗi, test biên mới, kiểm chứng Docker PostgreSQL) · **Tổng:** 70 tài liệu/bảng/hình gộp + 21 file hình đơn lẻ + 2 file số liệu thô
 
 Bộ hồ sơ tài liệu phục vụ viết **báo cáo NCKH / đồ án / bài báo quốc tế**. Mỗi thư mục ứng với một sản phẩm tài liệu phần mềm chuẩn: user stories → SRS → SDD → STD → POC, cộng kho asset bảng/hình.
 
@@ -35,8 +35,11 @@ docs/report_pack/
 │   ├── benchmark_interpretation.md    # Diễn giải 5×7 + bảng khuyến nghị
 │   └── marketing_implications.md      # Archetype → chiến lược + giới hạn
 └── 06_assets/
+    ├── metrics_raw_for_plotting.md      # số liệu thô đầy đủ để tự vẽ lại hình
+    ├── metrics_raw_for_plotting.csv     # bản CSV import Excel/Origin/R/Matplotlib
     ├── tables/                        # 31 file: benchmark_{all,per-dataset,k_selection}.{csv,md,tex} + run.json
-    └── figures/                       # 12 file: 4 hình × {pdf,svg,png 300 DPI}
+    └── figures/                       # 12 hình gộp (4 hình × {pdf,svg,png 300 DPI})
+        └── individual/                # 7 hình đơn lẻ × {png 300 DPI, pdf, svg} + README chỉ mục
 ```
 
 ---
@@ -86,7 +89,21 @@ docs/report_pack/
 
 > `.pdf` cho LaTeX, `.svg` cho chỉnh sửa vector, `.png` (300 DPI) cho Word/PowerPoint/slide.
 
-### 2.4 Ảnh UI (`04_std_testing/screenshots/`)
+### 2.4 Số liệu thô để tự vẽ hình (`06_assets/`)
+
+| File | Dùng khi |
+| --- | --- |
+| [metrics_raw_for_plotting.md](06_assets/metrics_raw_for_plotting.md) | Bảng đầy đủ 5 thuật toán × 7 dataset (Silhouette, DBI, CH, WCSS, ARI, Noise %, Runtime, Peak Memory, n_samples_used) + k-selection, kèm quy ước đọc số và snippet code vẽ |
+| [metrics_raw_for_plotting.csv](06_assets/metrics_raw_for_plotting.csv) | Import thẳng vào Excel / Origin / R / Matplotlib / TikZ (70 dòng: 35 benchmark + 35 k-selection) |
+
+### 2.5 Hình đơn lẻ (`06_assets/figures/individual/`)
+
+7 biểu đồ đơn lẻ × {`.png` 300 DPI, `.pdf`, `.svg`}, kèm [README chỉ mục](06_assets/figures/individual/README.md)
+(loại biểu đồ, nguồn dữ liệu, gợi ý luận điểm): `fig_silhouette_by_dataset`, `fig_dbi_by_dataset`,
+`fig_ch_by_dataset`, `fig_ari_stability_by_dataset`, `fig_runtime_by_dataset`,
+`fig_dbscan_noise_comparison`, `fig_k_selection_curves`.
+
+### 2.6 Ảnh UI (`04_std_testing/screenshots/`)
 
 11 ảnh: từ `01_login_empty.png` (đăng nhập) → `04_admin_upload_invalid_400.png` (lỗi upload) → `05..07` (kết quả & marketing admin) → `08` (ingestion admin) → `09..11` (giao diện marketer read-only). Xem chú thích từng ảnh tại [e2e_ui_report.md §4](04_std_testing/e2e_ui_report.md).
 
@@ -101,6 +118,8 @@ docs/report_pack/
 | **Công thức toán & ví dụ tính tay thuật toán** | [03_sdd/algorithm_diagrams/clustering_algorithms.md](03_sdd/algorithm_diagrams/clustering_algorithms.md) |
 | **Bảng LaTeX số liệu (chương thực nghiệm)** | [06_assets/tables/benchmark_all_datasets.tex](06_assets/tables/benchmark_all_datasets.tex) (và các `benchmark_<dataset>.tex`) |
 | **Biểu đồ vector cho bài báo** | [06_assets/figures/](06_assets/figures/) → chọn `.pdf` (LaTeX) hoặc `.svg` |
+| **Biểu đồ đơn lẻ (1 metric/hình)** | [06_assets/figures/individual/](06_assets/figures/individual/README.md) → chọn đúng metric cần |
+| **Số liệu thô để tự vẽ lại** | [06_assets/metrics_raw_for_plotting.md](06_assets/metrics_raw_for_plotting.md) · [.csv](06_assets/metrics_raw_for_plotting.csv) |
 | **Biểu đồ cho slide PowerPoint** | [06_assets/figures/](06_assets/figures/) → chọn `.png` (300 DPI) |
 | **Ảnh chụp UI cho phần demo** | [04_std_testing/screenshots/](04_std_testing/screenshots/) (11 ảnh) + chú thích trong [STD-03](04_std_testing/e2e_ui_report.md) |
 | **Bảng test case & bug log** | [04_std_testing/blackbox_report.md](04_std_testing/blackbox_report.md) |
