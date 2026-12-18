@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import (
@@ -27,6 +27,7 @@ __all__ = [
     "create_dataset",
     "create_job",
     "create_user",
+    "delete_dataset_cascade",
     "get_dataset",
     "get_user_by_username",
     "list_datasets_db",
@@ -83,6 +84,77 @@ def get_dataset(db: Session, dataset_pk: int) -> Dataset | None:
 
 def list_datasets_db(db: Session) -> list[Dataset]:
     return list(db.scalars(select(Dataset).order_by(Dataset.id)))
+
+
+def delete_dataset_cascade(db: Session, dataset_pk: int) -> dict[str, Any]:
+    """Delete a dataset and every row that depends on it (BUG-04 fix).
+
+    Deletion order follows the foreign-key graph bottom-up:
+
+    ``marketing_campaigns`` -> ``segments`` -> ``metrics`` -> ``runs``
+    -> ``jobs`` -> ``datasets``
+
+    Campaigns are selected by *both* ``segment_id_fk`` and ``run_id`` so a
+    campaign is removed even when its run is not linked to the dataset.
+    Run result files on disk are the caller's responsibility: the returned
+    ``result_paths`` lists every run's ``result_path`` (plus run refs) so
+    the endpoint can remove the JSON artefacts together with the rows.
+    """
+    dataset = db.get(Dataset, dataset_pk)
+    if dataset is None:
+        return {"dataset": None, "run_refs": [], "result_paths": [], "deleted": {}}
+
+    run_ids = list(db.scalars(select(Run.id).where(Run.dataset_id == dataset_pk)))
+    job_ids = list(db.scalars(select(Job.id).where(Job.dataset_id == dataset_pk)))
+    if job_ids:
+        # Runs are also reachable through their job when the run row itself
+        # carries a null dataset_id (legacy rows created before the fix).
+        run_ids = sorted(
+            set(run_ids) | set(db.scalars(select(Run.id).where(Run.job_id.in_(job_ids))))
+        )
+
+    runs = list(db.scalars(select(Run).where(Run.id.in_(run_ids)))) if run_ids else []
+    run_refs = [r.run_ref for r in runs]
+    result_paths = [r.result_path for r in runs if r.result_path]
+    job_refs = list(db.scalars(select(Job.job_ref).where(Job.id.in_(job_ids)))) if job_ids else []
+
+    segment_ids = (
+        list(db.scalars(select(Segment.id).where(Segment.run_id.in_(run_ids)))) if run_ids else []
+    )
+    campaign_filter = MarketingCampaign.run_id.in_(run_ids) if run_ids else None
+    if segment_ids:
+        campaign_filter = (
+            or_(MarketingCampaign.segment_id_fk.in_(segment_ids), campaign_filter)
+            if campaign_filter is not None
+            else MarketingCampaign.segment_id_fk.in_(segment_ids)
+        )
+    deleted: dict[str, int] = {}
+    if campaign_filter is not None:
+        deleted["marketing_campaigns"] = int(
+            db.execute(delete(MarketingCampaign).where(campaign_filter)).rowcount or 0
+        )
+    if segment_ids:
+        deleted["segments"] = int(
+            db.execute(delete(Segment).where(Segment.id.in_(segment_ids))).rowcount or 0
+        )
+    if run_ids:
+        deleted["metrics"] = int(
+            db.execute(delete(Metric).where(Metric.run_id.in_(run_ids))).rowcount or 0
+        )
+        deleted["runs"] = int(db.execute(delete(Run).where(Run.id.in_(run_ids))).rowcount or 0)
+    if job_ids:
+        deleted["jobs"] = int(db.execute(delete(Job).where(Job.id.in_(job_ids))).rowcount or 0)
+    deleted["datasets"] = int(
+        db.execute(delete(Dataset).where(Dataset.id == dataset_pk)).rowcount or 0
+    )
+    db.flush()
+    return {
+        "dataset": dataset,
+        "run_refs": run_refs,
+        "result_paths": result_paths,
+        "job_refs": job_refs,
+        "deleted": deleted,
+    }
 
 
 def create_job(

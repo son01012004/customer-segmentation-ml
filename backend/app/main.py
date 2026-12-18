@@ -31,6 +31,7 @@ from typing import Any
 import pandas as pd
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app import __version__
@@ -38,7 +39,7 @@ from backend.app.auth import get_current_user, require_admin
 from backend.app.auth.router import router as auth_router
 from backend.app.datasets import UploadError, load_upload, persist_dataset
 from backend.app.db import repository as repo
-from backend.app.db.models import Job, User
+from backend.app.db.models import Dataset, Job, User
 from backend.app.db.session import get_db, init_engine, session_scope
 from backend.app.jobs import JobManager
 from backend.app.pipeline import build_result_payload
@@ -157,7 +158,7 @@ def create_app() -> FastAPI:
 
         meta.update(dataset_id=dataset_id, created_utc=_now())
         app.state.datasets.save(dataset_id, meta)
-        repo.create_dataset(
+        db_dataset = repo.create_dataset(
             db,
             name=filename,
             source_type="upload",
@@ -168,6 +169,10 @@ def create_app() -> FastAPI:
             created_by=user.id,
         )
         db.commit()
+        # Persist the DB primary key next to the file metadata so jobs and
+        # deletes can link file-based artefacts to their DB rows (BUG-04).
+        meta["dataset_pk"] = db_dataset.id
+        app.state.datasets.save(dataset_id, meta)
         return DatasetUploadResponse(**{k: meta[k] for k in DatasetUploadResponse.model_fields})
 
     @app.get("/api/datasets")
@@ -176,11 +181,35 @@ def create_app() -> FastAPI:
 
     @app.delete("/api/datasets/{dataset_id}", status_code=204)
     def delete_dataset(dataset_id: str, user: User = Depends(require_admin)) -> None:
+        """Delete a dataset, its dependants and every related artefact (BUG-04).
+
+        Order: DB rows (campaigns -> segments -> metrics -> runs -> jobs ->
+        dataset) by foreign key, then run result JSONs, then job status JSONs,
+        then the dataset directory on disk.
+        """
         datasets: DatasetStore = app.state.datasets
         if not datasets.exists(dataset_id):
             raise HTTPException(404, f"unknown dataset {dataset_id!r}")
         import shutil
 
+        meta = datasets.load(dataset_id)
+        with session_scope() as db:
+            dataset_pk = meta.get("dataset_pk")
+            if dataset_pk is None:
+                row = db.scalar(select(Dataset).where(Dataset.file_path.like(f"%{dataset_id}%")))
+                dataset_pk = row.id if row is not None else None
+            outcome = (
+                repo.delete_dataset_cascade(db, int(dataset_pk))
+                if dataset_pk is not None
+                else {"run_refs": [], "result_paths": [], "job_refs": []}
+            )
+
+        results: ResultStore = app.state.results
+        for run_ref in outcome["run_refs"]:
+            shutil.rmtree(results.run_dir(run_ref), ignore_errors=True)
+        jobs: JobManager = app.state.jobs
+        for job_ref in outcome["job_refs"]:
+            shutil.rmtree(jobs.jobs_dir / job_ref, ignore_errors=True)
         shutil.rmtree(datasets.dataset_dir(dataset_id), ignore_errors=True)
 
     # -- jobs ---------------------------------------------------------------
@@ -202,8 +231,20 @@ def create_app() -> FastAPI:
         run_id = new_id("run", when=_now())
 
         with session_scope() as db:
+            # Link the job to the real dataset row (never None): this is what
+            # lets a dataset delete cascade to its jobs/runs (BUG-04).
+            dataset_pk = meta.get("dataset_pk")
+            if dataset_pk is None:
+                row = db.scalar(
+                    select(Dataset).where(Dataset.file_path.like(f"%{request.dataset_id}%"))
+                )
+                dataset_pk = row.id if row is not None else None
             db_job = repo.create_job(
-                db, job_ref=job_id, dataset_id=None, created_by=user.id, status="PENDING"
+                db,
+                job_ref=job_id,
+                dataset_id=int(dataset_pk) if dataset_pk is not None else None,
+                created_by=user.id,
+                status="PENDING",
             )
             db_job_id = db_job.id
 
@@ -228,10 +269,10 @@ def create_app() -> FastAPI:
                     db,
                     run_ref=run_id,
                     job=db_job,
-                    dataset_id=None,
+                    dataset_id=int(dataset_pk) if dataset_pk is not None else None,
                     dataset_name=meta["filename"],
                     chosen_k=int(payload.get("chosen_k") or 0),
-                    result_path=None,
+                    result_path=str(app.state.results.run_dir(run_id) / "result.json"),
                     algorithms=list(payload.get("algorithms") or []),
                     segments=list(payload.get("segments") or []),
                 )

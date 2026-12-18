@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\centering
+\caption{Ablation study: preprocessing pipeline (StandardScaler vs C7) and DBSCAN tuning}
+\label{tab:ablation_study}
+\small
+\begin{tabular}{llllllllll}
+\hline
+\textbf{dataset} & \textbf{experiment} & \textbf{variant} & \textbf{algorithm} & \textbf{k} & \textbf{n\_clusters} & \textbf{noise\_pct} & \textbf{silhouette} & \textbf{davies\_bouldin} & \textbf{calinski\_harabasz} \\
+\hline
+online\_retail & preprocessing\_pipeline & StandardScaler & kmeans & 2.0 & 2 & 0.0 & 0.3227 & 1.3504 & 1114.4489 \\
+online\_retail & preprocessing\_pipeline & C7 (Median+YJ+Robust) & kmeans & 2.0 & 2 & 0.0 & 0.2992 & 1.2669 & 2334.7594 \\
+online\_retail & dbscan\_tuning & DBSCAN default (eps=0.5, full dims) & dbscan & -- & 34 & 0.6886 & -0.04 & 1.0367 & 58.9391 \\
+online\_retail & dbscan\_tuning & DBSCAN tuned (PCA 3D + k-distance + grid) & dbscan & -- & 2 & 0.0108 & 0.4453 & 0.525 & 25.8961 \\
+online\_retail\_ii & preprocessing\_pipeline & StandardScaler & kmeans & 2.0 & 2 & 0.0 & 0.329 & 1.3273 & 1505.2305 \\
+online\_retail\_ii & preprocessing\_pipeline & C7 (Median+YJ+Robust) & kmeans & 2.0 & 2 & 0.0 & 0.3105 & 1.2156 & 3361.8467 \\
+online\_retail\_ii & dbscan\_tuning & DBSCAN default (eps=0.5, full dims) & dbscan & -- & 48 & 0.6586 & -0.1616 & 1.0508 & 105.2387 \\
+online\_retail\_ii & dbscan\_tuning & DBSCAN tuned (PCA 3D + k-distance + grid) & dbscan & -- & 2 & 0.0131 & 0.5859 & 0.4006 & 75.9824 \\
+vn\_marketplace & preprocessing\_pipeline & StandardScaler & kmeans & 3.0 & 3 & 0.0 & 0.3885 & 1.2699 & 7564.2262 \\
+vn\_marketplace & preprocessing\_pipeline & C7 (Median+YJ+Robust) & kmeans & 2.0 & 2 & 0.0 & 0.3352 & 1.4206 & 8455.5133 \\
+vn\_marketplace & dbscan\_tuning & DBSCAN default (eps=0.5, full dims) & dbscan & -- & 9 & 0.9981 & 0.6922 & 0.4157 & 841.6235 \\
+vn\_marketplace & dbscan\_tuning & DBSCAN tuned (PCA 3D + k-distance + grid) & dbscan & -- & 1 & 0.0007 & -- & -- & -- \\
+\hline
+\end{tabular}
+\end{table}

@@ -211,17 +211,8 @@ def test_delete_dataset_with_dependents_does_not_raise(
     assert client.delete(f"/api/datasets/{upload['dataset_id']}", headers=admin).status_code == 404
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "BUG-04 (open): DELETE /api/datasets/{id} only removes files on disk. "
-        "The datasets row and dependent jobs/runs/metrics/segments/campaigns "
-        "rows remain in the DB, and the run result JSON stays readable via "
-        "GET /api/results/{run_id}. Also POST /api/jobs/run stores "
-        "dataset_id=None on jobs/runs, so no FK/cascade can ever link them."
-    ),
-)
 def test_delete_dataset_cascades_dependents(client: TestClient, admin: dict[str, str]) -> None:
+    """BB-21 (BUG-04 fixed): delete cascades the DB rows and the JSON artefacts."""
     from tests.backend.test_blackbox_edge_cases import _csv, _transactions
 
     upload = client.post(
@@ -238,6 +229,14 @@ def test_delete_dataset_cascades_dependents(client: TestClient, admin: dict[str,
     assert status["status"] == "SUCCEEDED", status
     run_ref = status["run_id"]
 
+    # The job/run rows must be linked to the dataset row (not None).
+    before = _dependent_counts(run_ref)
+    assert before["run_linked_to_dataset"] == 1
+
+    # The run result JSON exists on disk before the delete.
+    results_dir = Path(client.app.state.settings.results_dir)
+    assert (results_dir / run_ref / "result.json").exists()
+
     assert client.delete(f"/api/datasets/{upload['dataset_id']}", headers=admin).status_code == 204
 
     after = _dependent_counts(run_ref)
@@ -246,9 +245,12 @@ def test_delete_dataset_cascades_dependents(client: TestClient, admin: dict[str,
     assert after["metrics"] == 0
     assert after["segments"] == 0
     assert after["campaigns"] == 0
+    assert after["datasets"] == 0
     assert client.get("/api/datasets", headers=admin).json() == []
     assert client.get("/api/results", headers=admin).json() == []
     assert client.get(f"/api/results/{run_ref}", headers=admin).status_code == 404
+    # No orphan JSON left on disk either.
+    assert not (results_dir / run_ref).exists()
 
 
 # ---------------------------------------------------------------------------

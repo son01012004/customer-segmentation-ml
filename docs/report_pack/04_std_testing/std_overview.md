@@ -51,9 +51,9 @@ flowchart TB
 | Đáy | Unit (lõi ML + pipeline + web tier) | phần lớn trong 3,720 | ~97% | vài giây mỗi file |
 | Giữa | Black-box / integration API | 49 (thư mục `tests/backend`, gồm 5 case Phase E2) | ~1.3% | ~50 s |
 | Đỉnh | E2E UI (Playwright), Performance, Security | 3 E2E + 2 phép đo + audit | <1% | ~60 s + audit |
-| **Tổng** | **Toàn bộ suite (không tính E2E)** | **3,720 passed · 4 skipped** (lần chạy đầy đủ gần nhất) + **5 test Phase E2** (4 passed · 1 xfail) | | **708 s** (full suite) · ~50 s (backend) |
+| **Tổng** | **Toàn bộ suite (không tính E2E)** | **3,720 passed · 4 skipped** (lần chạy đầy đủ gần nhất) + **5 test Phase E2** | | **708 s** (full suite) · ~50 s (backend) |
 
-> Ghi chú Phase E2: 5 test mới (`tests/backend/test_e2_edge_cases.py`) được chạy riêng cùng toàn bộ `tests/backend` và `tests/integration` để tránh tải nặng; chưa chạy lại full suite sau khi thêm test.
+> Ghi chú Phase 3: `tests/backend` sau khi sửa BUG-04 là **49 passed · 0 xfailed** (BB-21 chuyển từ xfail sang PASS). Full suite chưa chạy lại sau khi sửa (theo phạm vi Phase 3: không chạy lại 3,720 test).
 
 > Ghi chú: 3 test E2E được `deselect` trong lần chạy suite tiêu chuẩn vì cần Chromium + stack đang chạy; chúng được chạy riêng trong Bước 1 của Phase C (xem [e2e_ui_report.md](e2e_ui_report.md)).
 
@@ -108,7 +108,7 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 | Hạng mục | Kết quả thật | Nguồn |
 | --- | --- | --- |
 | Tổng số test (không E2E) | **3,720 passed · 4 skipped** trong **708 s** (full suite, Phase E1) | log pytest |
-| Test backend/integration bổ sung Phase E2 | `tests/backend`: **48 passed · 1 xfailed** (~50 s); `tests/integration`: **3 passed** (134 s) | chạy Phase E2 (2026-12-18) |
+| Test backend/integration bổ sung Phase E2 | `tests/backend`: **49 passed · 0 xfailed** (~50 s, sau Phase 3); `tests/integration`: **3 passed** (134 s) | chạy Phase 2/3 (2026-12-18) |
 | Lint | `ruff check .` → **0 lỗi** (đã xoá `import io` thừa ở `scripts/capture_std_screenshots.py`) | ruff 0.16.8 |
 | Docker stack (PostgreSQL + FastAPI + Nginx) | `db`/`backend` healthy, `frontend` running; UI :8080 = 200, Swagger :8000/docs = 200 | `docker compose ps` |
 | Luồng admin trên Docker | Upload CSV 5k dòng (header tiếng Việt, UTF-8 BOM) → job `SUCCEEDED` (`K-Means`, `GMM`) | `scripts/e2_docker_e2e_check.py` |
@@ -117,7 +117,7 @@ Mỗi loại "mù" trước một lớp lỗi khác nhau, nên chúng **bù tr�
 | Coverage web tier (`backend/`) | **93.1%** (297/319 câu lệnh) | `coverage.json` |
 | Coverage lõi then chốt | `schema_mapper` **97.3%** · `marketing/engine` **96.9%** · `dbscan_tuning` **89.4%** · `auth/router` **100%** | `coverage.json` |
 | Coverage toàn repository | **10.2%** (2,730/26,774) — phản ánh nhiều module prototype cũ chưa có test chuyên biệt | `coverage.json` |
-| Lỗi phát hiện & đã sửa | **3** (BUG-01, BUG-02, BUG-03 đã sửa) · **1 mở** (BUG-04: xoá dataset không cascade trong DB) | `docs/report_pack/04_std_testing/blackbox_report.md` §4 |
+| Lỗi phát hiện & đã sửa | **4** (BUG-01, BUG-02, BUG-03, BUG-04 đã sửa) · **0 mở** | `docs/report_pack/04_std_testing/blackbox_report.md` §4 |
 | Độ trễ đọc API (mean / p95) | `/api/datasets` **2.96 / 3.54 ms** · `/api/results` **2.90 / 3.20 ms** (n=200) | `load_smoke.json` |
 | Pipeline 39,774 dòng × 5 thuật toán | **22.4 s**, peak RSS **683 MB**, 3 cụm (k=3) | `load_smoke.json` |
 | E2E UI | **11/11 ảnh** chụp thành công; console error 401/400 là *kỳ vọng* | chạy Playwright Phase C |
