@@ -1,5 +1,7 @@
 // One card per segment: archetype, size, budget and KPI targets.
-export default function SegmentCards({ segments, colors }) {
+import ExportButtons from "./ExportButtons.jsx";
+
+export default function SegmentCards({ segments, colors, runId }) {
   return (
     <div className="segments">
       <h3>Segments &amp; campaigns</h3>
@@ -20,6 +22,7 @@ export default function SegmentCards({ segments, colors }) {
               Segment {segment.segment_id} · {segment.size} customers (
               {(segment.size_pct * 100).toFixed(2)}%)
             </p>
+            {runId && <ExportButtons runId={runId} archetype={segment.archetype} compact />}
             <p>
               <strong>Budget:</strong> {segment.budget.toFixed(2)}
             </p>

@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.audit import record_event
 from backend.app.auth import create_access_token, get_current_user, verify_password
 from backend.app.db.models import User
 from backend.app.db.session import get_db
@@ -41,11 +42,25 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 def _authenticate(db: Session, username: str, password: str) -> User:
     user = db.scalar(select(User).where(User.username == username))
     if user is None or not verify_password(password, user.password_hash):
+        record_event(
+            "LOGIN_FAILED",
+            username=username,
+            target_type="auth",
+            target_id=username,
+            details={"reason": "bad_credentials"},
+        )
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    record_event(
+        "LOGIN",
+        user=user,
+        target_type="auth",
+        target_id=user.username,
+        details={"role": user.role},
+    )
     return user
 
 

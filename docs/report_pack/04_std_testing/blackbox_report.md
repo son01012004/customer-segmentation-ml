@@ -1,7 +1,7 @@
 # STD-02 · Báo cáo Kiểm thử Hộp đen (Black-box Testing)
 
 > **Dự án:** Customer Segmentation ML · Phase C · STD
-> **Ngày lập:** 2026-12-17 · **Cập nhật Phase E2:** 2026-12-18 · **Nguồn:** `tests/backend/test_blackbox_edge_cases.py` + `tests/backend/test_e2_edge_cases.py` (49 test trong `tests/backend`), `docs/testing/test_report.md`
+> **Ngày lập:** 2026-12-17 · **Cập nhật Phase E2:** 2026-12-18 · **Cập nhật v2.0:** 2026-12-18 · **Nguồn:** `tests/backend/test_blackbox_edge_cases.py` + `tests/backend/test_e2_edge_cases.py` + `tests/backend/test_v2_features.py` (**62 test trong `tests/backend`**), `docs/testing/test_report.md`
 
 ---
 
@@ -91,7 +91,24 @@ Cột *Thực tế* lấy từ assertion trong mã test (đã PASS trong 3,716 t
 | BB-21 | D | Sau khi xoá dataset, dữ liệu phụ thuộc phải được dọn (cascade) | `jobs/runs/metrics/segments/campaigns/datasets` = 0, `GET /results/{run_id}` = 404, không còn JSON trên đĩa | `jobs/runs/metrics/segments/campaigns/datasets` = 0; `/results` rỗng; `/results/{run_id}` = 404; thư mục result đã xoá | **204 + DB/đĩa sạch** | PASS |
 | BB-22 | D | Ingestion nạp 2 lần cùng nội dung (2 tên file khác nhau) | Index SHA-256 chỉ 1 batch; audit ghi lần 1 `stored`, lần 2 `duplicate` | `len(_index.json)==1`, 1 `data.parquet`, audit `[False, True]` | **200** | PASS |
 
-> Ghi chú ánh xạ: các test trong mã không đánh số `BB-xx` từng dòng; ID ở đây được gán theo thứ tự nhóm trong file để tham chiếu trong báo cáo. Nhóm "Advanced RBAC" trong mã ứng BB-08..BB-12, dữ liệu bẩn BB-13..BB-15, error BB-16, concurrency BB-17; BB-18..BB-22 thuộc Phase E2 trong `tests/backend/test_e2_edge_cases.py`.
+> Ghi chú ánh xạ: các test trong mã không đánh số `BB-xx` từng dòng; ID ở đây được gán theo thứ tự nhóm trong file để tham chiếu trong báo cáo. Nhóm "Advanced RBAC" trong mã ứng BB-08..BB-12, dữ liệu bẩn BB-13..BB-15, error BB-16, concurrency BB-17; BB-18..BB-22 thuộc Phase E2 trong `tests/backend/test_e2_edge_cases.py`; BB-23..BB-34 thuộc v2.0 trong `tests/backend/test_v2_features.py`.
+
+### 3.1b Nhóm BB v2.0 · Export, Compare Runs, Audit Log, bảo mật production
+
+| ID | Nhóm | Đầu vào | Hành vi kỳ vọng | Kết quả thực tế | HTTP | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- |
+| BB-23 | V2 | `GET /results/{run_id}/export?format=csv` (marketer) | CSV UTF-8 **có BOM**, tải được | bytes bắt đầu bằng `EF BB BF`; `text/csv` | **200** | PASS |
+| BB-24 | V2 | `GET /results/{run_id}/export?format=xlsx` | Workbook XLSX hợp lệ | `openpyxl` đọc được, đúng nội dung | **200** | PASS |
+| BB-25 | V2 | Export run không tồn tại | Báo lỗi rõ, không 500 | 404 | **404** | PASS |
+| BB-26 | V2 | `GET /runs/compare` hai run cùng dataset | So sánh được | `comparable_customers = true` | **200** | PASS |
+| BB-27 | V2 | `GET /runs/compare` hai run khác dataset | Cảnh báo không cùng tập khách | `comparable_customers = false` | **200** | PASS |
+| BB-28 | V2 | `GET /runs/compare` thiếu/không tồn tại run | Validate và 404 | 4xx rõ ràng | **4xx** | PASS |
+| BB-29 | V2 | Audit: upload → xoá dataset | Lịch sử audit còn nguyên sau khi xoá | bản ghi giữ `target_id` dạng chuỗi | **200** | PASS |
+| BB-30 | V2 | Audit: đăng nhập thất bại | Ghi nhật ký | bản ghi login-failed có mặt | **401 + audit** | PASS |
+| BB-31 | V2 | Production: `CS_ENV=production` + `CS_JWT_SECRET` mặc định/rỗng | Từ chối khởi động (fail-fast) | lỗi cấu hình rõ ràng | **startup error** | PASS |
+| BB-32 | V2 | Production: CORS `*` | Từ chối khởi động | lỗi cấu hình rõ ràng | **startup error** | PASS |
+| BB-33 | V2 | Mặc định CORS / dev secret | Localhost-only, dev được phép secret mặc định | đúng như thiết kế | — | PASS |
+| BB-34 | C | 2 job song song | Không race, kết quả riêng | hai run tách biệt | **202** | PASS |
 
 ### 3.1 Biểu đồ phân bố test case theo nhóm
 
@@ -165,8 +182,8 @@ Bốn lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đ�
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Test case black-box đã chạy | 22 nhóm hành vi (49 test trong `tests/backend`) |
-| Kết quả | **22 PASS · 0 XFAIL** (BB-21 = BUG-04 đã sửa) |
+| Test case black-box đã chạy | 34 nhóm hành vi (**62 test** trong `tests/backend`, gồm 13 test v2.0) |
+| Kết quả | **34 PASS · 0 XFAIL** (BB-21 = BUG-04 đã sửa) |
 | Mã HTTP được khẳng định | 200, 202, 204, 400, 401, 403, 404, 422 + trạng thái job SUCCEEDED/FAILED |
 | Lỗi thật phát hiện | **3** (BUG-01 Cao, BUG-02 Trung bình, BUG-04 Trung bình) — cả ba đã sửa |
 | Flake test | **1** (BUG-03) — đã sửa |
@@ -183,4 +200,6 @@ Bốn lỗi được phát hiện trong quá trình kiểm thử Phase 3 và đ�
 .venv/bin/python -m pytest tests/backend -q
 # chỉ các case Phase E2:
 .venv/bin/python -m pytest tests/backend/test_e2_edge_cases.py -q
+# chỉ các case v2.0 (export, compare, audit, security):
+.venv/bin/python -m pytest tests/backend/test_v2_features.py -q
 ```

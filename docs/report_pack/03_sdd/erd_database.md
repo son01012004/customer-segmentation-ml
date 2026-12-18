@@ -1,6 +1,6 @@
 # ERD & Data Dictionary · Metadata Database
 
-> **Dự án:** Customer Segmentation ML · **Phiên bản:** 1.0 · **Ngày:** 2026-12-17
+> **Dự án:** Customer Segmentation ML · **Phiên bản:** 2.0 (v2.0) · **Ngày:** 2026-12-18
 > **Đối chiếu trực tiếp:** `backend/app/db/models.py`, `backend/app/db/session.py`,
 > `backend/app/db/repository.py`, `backend/alembic/versions/1c113559c65b_initial_metadata_schema.py`
 > **DBMS:** PostgreSQL 16 (production/Docker) · SQLite (dev/test) qua SQLAlchemy 2.0.
@@ -19,7 +19,7 @@
 
 ## 1. Tổng quan lưu trữ
 
-Cơ sở dữ liệu quan hệ chứa **8 bảng** do tầng web sở hữu:
+Cơ sở dữ liệu quan hệ chứa **9 bảng** do tầng web sở hữu:
 
 | # | Bảng | Loại thực thể | Vai trò nghiệp vụ |
 | --- | --- | --- | --- |
@@ -30,11 +30,12 @@ Cơ sở dữ liệu quan hệ chứa **8 bảng** do tầng web sở hữu:
 | 5 | `metrics` | Chỉ số theo thuật toán | Đo lường đa chỉ số của một run |
 | 6 | `segments` | Phân khúc | Hồ sơ cụm (kích thước, archetype, confidence) |
 | 7 | `marketing_campaigns` | Đề xuất chiến dịch | Ngân sách/kênh/offer/KPI cho một segment |
-| 8 | `alembic_version` | Metadata migration | Phiên bản schema hiện tại |
+| 8 | `audit_logs` | Nhật ký thao tác (v2.0) | Audit trail append-only: actor, action, target (không FK cứng) |
+| 9 | `alembic_version` | Metadata migration | Phiên bản schema hiện tại |
 
 **Quan hệ chính:** `users 1─n datasets`, `users 1─n jobs`, `datasets 1─n jobs`,
 `jobs 1─1 runs`, `runs 1─n metrics`, `runs 1─n segments`, `segments 1─n marketing_campaigns`,
-`runs 1─n marketing_campaigns`.
+`runs 1─n marketing_campaigns`, `users 1─n audit_logs` (chỉ `user_id`, `target_id` **không** FK).
 
 ---
 
@@ -122,9 +123,20 @@ erDiagram
     alembic_version {
         string version_num PK
     }
+    audit_logs {
+        int id PK
+        int user_id FK "nullable"
+        string username
+        string action "indexed"
+        string target_type
+        string target_id "string snapshot, NO hard FK"
+        json details_json
+        datetime created_at
+    }
 
     users ||--o{ datasets : "created_by"
     users ||--o{ jobs : "created_by"
+    users ||--o{ audit_logs : "user_id (nullable)"
     datasets ||--o{ jobs : "dataset_id"
     jobs ||--o| runs : "job_id (1-1)"
     datasets ||--o{ runs : "dataset_id"
@@ -241,11 +253,28 @@ erDiagram
 | `message_angle` | `Text` | default `""` | Góc thông điệp |
 | `kpi_targets` | `JSON` | default `[]` | Danh sách KPI mục tiêu (MKT-04) |
 
-### 3.8 Bảng `alembic_version`
+### 3.8 Bảng `audit_logs` (v2.0)
 
 | Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa nghiệp vụ |
 | --- | --- | --- | --- |
-| `version_num` | `String(32)` | PK | Revision Alembic hiện tại (`1c113559c65b`) |
+| `id` | `Integer` | PK | Khoá chính |
+| `user_id` | `Integer` | FK `users.id`, nullable | Người thực hiện (null = hệ thống) |
+| `username` | `String(80)` | not null, default `""` | Ảnh chụp tên người dùng tại thời điểm ghi |
+| `action` | `String(40)` | not null, indexed | Hành động (`upload_dataset`, `delete_dataset`, `run_job`, …) |
+| `target_type` | `String(20)` | default `""` | Loại đối tượng (`dataset`, `run`, `job`, …) |
+| `target_id` | `String(120)` | nullable, **không FK cứng** | Ảnh chụp ID đối tượng dạng chuỗi |
+| `details_json` | `JSON` | default `{}` | Chi tiết bổ sung |
+| `created_at` | `DateTime(timezone=True)` | default UTC now | Thời điểm |
+
+> **Quyết định thiết kế:** `target_id` cố ý là chuỗi không FK. Nếu là FK tới `datasets.id`, việc xoá
+> dataset sẽ xoá hoặc chặn lịch sử audit. Bảng được tạo bằng migration
+> `dc381ef0c121_add_audit_logs_table` (Alembic).
+
+### 3.9 Bảng `alembic_version`
+
+| Tên cột | Kiểu dữ liệu | Ràng buộc | Ý nghĩa nghiệp vụ |
+| --- | --- | --- | --- |
+| `version_num` | `String(32)` | PK | Revision Alembic hiện tại |
 
 ---
 
