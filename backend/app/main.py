@@ -15,7 +15,10 @@ GET  /api/datasets                   list uploaded datasets
 POST /api/jobs/run                   [admin] start an async clustering + marketing job
 GET  /api/jobs/{job_id}              job status
 GET  /api/results/{run_id}           full run result (metrics, segments, marketing)
+GET  /api/results/{run_id}/export    customer/campaign list export (csv utf-8-sig | xlsx)
 GET  /api/results                    list runs
+GET  /api/runs/compare               compare two runs (metrics, shares, drift)
+GET  /api/audit-logs                 [admin] activity trail
 POST /api/ingestion/schedule         [admin] enable/disable the automated ingestion job
 GET  /api/ingestion/status           scheduler job summaries
 """
@@ -23,24 +26,29 @@ GET  /api/ingestion/status           scheduler job summaries
 from __future__ import annotations
 
 import json
+import shutil
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app import __version__
+from backend.app.audit import record_event
 from backend.app.auth import get_current_user, require_admin
 from backend.app.auth.router import router as auth_router
+from backend.app.compare import compare_runs
 from backend.app.datasets import UploadError, load_upload, persist_dataset
 from backend.app.db import repository as repo
 from backend.app.db.models import Dataset, Job, User
 from backend.app.db.session import get_db, init_engine, session_scope
+from backend.app.export import ExportFormat, build_export, export_filename, filter_segments
 from backend.app.jobs import JobManager
 from backend.app.pipeline import build_result_payload
 from backend.app.schemas import (
@@ -173,6 +181,17 @@ def create_app() -> FastAPI:
         # deletes can link file-based artefacts to their DB rows (BUG-04).
         meta["dataset_pk"] = db_dataset.id
         app.state.datasets.save(dataset_id, meta)
+        record_event(
+            "UPLOAD_DATASET",
+            user=user,
+            target_type="dataset",
+            target_id=dataset_id,
+            details={
+                "filename": filename,
+                "rows": int(meta.get("rows") or 0),
+                "sha256": meta.get("sha256"),
+            },
+        )
         return DatasetUploadResponse(**{k: meta[k] for k in DatasetUploadResponse.model_fields})
 
     @app.get("/api/datasets")
@@ -190,7 +209,6 @@ def create_app() -> FastAPI:
         datasets: DatasetStore = app.state.datasets
         if not datasets.exists(dataset_id):
             raise HTTPException(404, f"unknown dataset {dataset_id!r}")
-        import shutil
 
         meta = datasets.load(dataset_id)
         with session_scope() as db:
@@ -211,6 +229,13 @@ def create_app() -> FastAPI:
         for job_ref in outcome["job_refs"]:
             shutil.rmtree(jobs.jobs_dir / job_ref, ignore_errors=True)
         shutil.rmtree(datasets.dataset_dir(dataset_id), ignore_errors=True)
+        record_event(
+            "DELETE_DATASET",
+            user=user,
+            target_type="dataset",
+            target_id=dataset_id,
+            details={"deleted": outcome.get("deleted", {}), "runs": outcome["run_refs"]},
+        )
 
     # -- jobs ---------------------------------------------------------------
     @app.post("/api/jobs/run", response_model=JobStatus, status_code=202)
@@ -276,6 +301,19 @@ def create_app() -> FastAPI:
                     algorithms=list(payload.get("algorithms") or []),
                     segments=list(payload.get("segments") or []),
                 )
+                repo.log_audit_event(
+                    db,
+                    action="RUN_JOB",
+                    user_id=user.id,
+                    username=user.username,
+                    target_type="run",
+                    target_id=run_id,
+                    details={
+                        "dataset_id": request.dataset_id,
+                        "job_id": job_id,
+                        "chosen_k": int(payload.get("chosen_k") or 0),
+                    },
+                )
             return {"run_id": run_id, "progress": "result persisted"}
 
         try:
@@ -287,6 +325,15 @@ def create_app() -> FastAPI:
                     repo.update_job_status(
                         db, db_job, status="FAILED", error_message=str(exc), finished=True
                     )
+                repo.log_audit_event(
+                    db,
+                    action="JOB_FAILED",
+                    user_id=user.id,
+                    username=user.username,
+                    target_type="job",
+                    target_id=job_id,
+                    details={"dataset_id": request.dataset_id, "error": str(exc)},
+                )
             raise
         return JobStatus(**{k: status[k] for k in JobStatus.model_fields})
 
@@ -315,6 +362,81 @@ def create_app() -> FastAPI:
             raise HTTPException(404, str(exc)) from exc
         return RunResult(**payload)
 
+    @app.get("/api/results/{run_id}/export")
+    def export_result(
+        run_id: str,
+        format: str = Query("csv", pattern="^(csv|xlsx)$"),  # noqa: A002 - public API name
+        archetype: str | None = Query(None),
+        user: User = Depends(require_user),
+    ) -> Response:
+        """Export the customer / campaign list of a run (admin and marketer).
+
+        ``csv`` is encoded ``utf-8-sig`` (BOM) so Excel on Windows shows
+        Vietnamese text correctly; ``xlsx`` is written with openpyxl.
+        """
+        try:
+            payload = app.state.results.load(run_id)
+        except KeyError as exc:
+            raise HTTPException(404, f"unknown run {run_id!r}") from exc
+        segments = filter_segments(list(payload.get("segments") or []), archetype)
+        if archetype and not segments:
+            known = sorted({str(s.get("archetype")) for s in payload.get("segments") or []})
+            raise HTTPException(404, f"no segment with archetype {archetype!r}; known: {known}")
+        fmt: ExportFormat = "xlsx" if format == "xlsx" else "csv"
+        content = build_export(segments, fmt, sheet_title=f"Run {run_id[-8:]}")
+        media = (
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            if fmt == "xlsx"
+            else "text/csv; charset=utf-8"
+        )
+        record_event(
+            "EXPORT_RESULTS",
+            user=user,
+            target_type="run",
+            target_id=run_id,
+            details={"format": fmt, "archetype": archetype, "rows": len(segments)},
+        )
+        return Response(
+            content=content,
+            media_type=media,
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="{export_filename(run_id, fmt, archetype)}"'
+                )
+            },
+        )
+
+    @app.get("/api/runs/compare")
+    def compare_two_runs(
+        run_a: str = Query(...),
+        run_b: str = Query(...),
+        user: User = Depends(require_user),
+    ) -> dict[str, Any]:
+        """Compare two runs: metrics, segment shares, and drift when possible."""
+        if not run_a or not run_b:
+            raise HTTPException(400, "run_a and run_b are required")
+        if run_a == run_b:
+            raise HTTPException(400, "run_a and run_b must be different runs")
+        payloads = {}
+        for label, run_id in (("run_a", run_a), ("run_b", run_b)):
+            try:
+                payloads[label] = app.state.results.load(run_id)
+            except KeyError as exc:
+                raise HTTPException(404, f"unknown run {run_id!r}") from exc
+        return compare_runs(payloads["run_a"], payloads["run_b"])
+
+    @app.get("/api/audit-logs")
+    def audit_logs(
+        limit: int = Query(100, ge=1, le=1000),
+        action: str | None = Query(None),
+        username: str | None = Query(None),
+        user: User = Depends(require_admin),
+        db: Session = Depends(get_db),
+    ) -> list[dict[str, Any]]:
+        """Recent audit trail entries (admin only)."""
+        rows = repo.list_audit_logs(db, limit=limit, action=action, username=username)
+        return [row.to_dict() for row in rows]
+
     # -- ingestion ----------------------------------------------------------
     @app.post("/api/ingestion/schedule", response_model=IngestionScheduleResponse)
     def schedule_ingestion(
@@ -340,6 +462,13 @@ def create_app() -> FastAPI:
             summary = scheduler.enable(job_id)
         else:
             summary = scheduler.disable(job_id)
+        record_event(
+            "TOGGLE_INGESTION",
+            user=user,
+            target_type="ingestion",
+            target_id=job_id,
+            details={"action": request.action, "connector": request.connector},
+        )
         return IngestionScheduleResponse(
             job_id=job_id,
             action=request.action,

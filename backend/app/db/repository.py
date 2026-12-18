@@ -14,6 +14,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.db.models import (
+    AuditLog,
     Dataset,
     Job,
     MarketingCampaign,
@@ -30,7 +31,9 @@ __all__ = [
     "delete_dataset_cascade",
     "get_dataset",
     "get_user_by_username",
+    "list_audit_logs",
     "list_datasets_db",
+    "log_audit_event",
     "persist_run_result",
     "update_job_status",
 ]
@@ -38,6 +41,46 @@ __all__ = [
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def log_audit_event(
+    db: Session,
+    *,
+    action: str,
+    username: str = "",
+    user_id: int | None = None,
+    target_type: str = "",
+    target_id: str | None = None,
+    details: dict[str, Any] | None = None,
+) -> AuditLog:
+    """Append one audit trail entry (caller owns the transaction)."""
+    entry = AuditLog(
+        user_id=user_id,
+        username=username,
+        action=action,
+        target_type=target_type,
+        target_id=None if target_id is None else str(target_id),
+        details_json=details or {},
+    )
+    db.add(entry)
+    db.flush()
+    return entry
+
+
+def list_audit_logs(
+    db: Session,
+    *,
+    limit: int = 100,
+    action: str | None = None,
+    username: str | None = None,
+) -> list[AuditLog]:
+    """Most recent audit entries first, optionally filtered."""
+    stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(max(1, min(limit, 1000)))
+    if action:
+        stmt = stmt.where(AuditLog.action == action)
+    if username:
+        stmt = stmt.where(AuditLog.username == username)
+    return list(db.scalars(stmt))
 
 
 def get_user_by_username(db: Session, username: str) -> User | None:

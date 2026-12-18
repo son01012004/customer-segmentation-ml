@@ -1,7 +1,7 @@
 # Report Pack · Bộ hồ sơ báo cáo NCKH
 
 > **Dự án:** Customer Segmentation ML (EPU–CNS–SG–SV–2026 · Phase 2 · Project 13)
-> **Cập nhật:** 2026-12-18 (Peer-Review Hardening Phase 1–3 hoàn tất: kiểm định thống kê, data lineage 7 bộ, sửa BUG-04 cascade delete) · **Tổng:** 70 tài liệu/bảng/hình gộp + 21 file hình đơn lẻ + 2 file số liệu thô
+> **Cập nhật:** 2026-12-18 (v2.0 Enterprise & Paper-ready: export CSV/XLSX, compare runs, audit log, CI, hardening figures, paper outline; trước đó Peer-Review Hardening Phase 1–3: kiểm định thống kê, data lineage 7 bộ, sửa BUG-04 cascade delete) · **Tổng:** 73 tài liệu/bảng/hình gộp + 33 file hình đơn lẻ + 2 file số liệu thô
 
 Bộ hồ sơ tài liệu phục vụ viết **báo cáo NCKH / đồ án / bài báo quốc tế**. Mỗi thư mục ứng với một sản phẩm tài liệu phần mềm chuẩn: user stories → SRS → SDD → STD → POC, cộng kho asset bảng/hình.
 
@@ -13,35 +13,36 @@ Bộ hồ sơ tài liệu phục vụ viết **báo cáo NCKH / đồ án / bài
 docs/report_pack/
 ├── README.md                          # ← file này (bản đồ điều hướng)
 ├── 01_user_stories/
-│   └── user_stories.md                # 18 User Stories, 6 Epic, MoSCoW, AC, Mermaid
+│   └── user_stories.md                # 21 User Stories, 7 Epic, MoSCoW, AC, Mermaid
 ├── 02_srs/
 │   └── srs.md                         # IEEE 830 SRS: FR/NFR + Traceability Matrix
 ├── 03_sdd/
-│   ├── sdd.md                         # 3-tier arch, 15 API, sequence diagrams
-│   ├── erd_database.md                # ERD 8 bảng + Data Dictionary
+│   ├── sdd.md                         # 3-tier arch, 18 API, sequence diagrams
+│   ├── erd_database.md                # ERD 9 bảng (audit_logs) + Data Dictionary
 │   └── algorithm_diagrams/
 │       ├── pipeline_end_to_end.md     # Pipeline đầu-cuối (Mermaid)
 │       └── clustering_algorithms.md   # Công thức + ví dụ 5 thuật toán
 ├── 04_std_testing/
 │   ├── std_overview.md                # Chiến lược test, kim tự tháp, so sánh 5 loại
 │   ├── whitebox_report.md             # Coverage + unit test matrix
-│   ├── blackbox_report.md             # BB-01..17 + Bug Log
-│   ├── e2e_ui_report.md               # Kịch bản Admin/Marketer + 11 ảnh
+│   ├── blackbox_report.md             # BB-01..34 + Bug Log
+│   ├── e2e_ui_report.md               # Kịch bản Admin/Marketer + 15 ảnh
 │   ├── performance_report.md          # Load smoke + Security Assessment
-│   └── screenshots/                   # 11 ảnh UI thật (Playwright)
+│   └── screenshots/                   # 15 ảnh UI thật (Playwright)
 ├── 05_poc_experiments/
 │   ├── poc_summary.md                 # Mục tiêu PoC + Success Criteria
 │   ├── dataset_analysis.md            # Phân tích 7 bộ dữ liệu
 │   ├── benchmark_interpretation.md    # Diễn giải 5×7 + bảng khuyến nghị
 │   ├── statistical_validation.md     # Peer-review hardening: size distribution, multi-seed, Friedman/Wilcoxon, ablation
 │   ├── data_lineage_per_dataset.md   # Data lineage 7 bộ: adapter · cleaning · features · ma trận đối chiếu
+│   ├── paper_draft_outline_vi.md     # Dàn ý bài báo quốc tế (tiếng Việt) + 3 câu phản biện
 │   └── marketing_implications.md      # Archetype → chiến lược + giới hạn
 └── 06_assets/
     ├── metrics_raw_for_plotting.md      # số liệu thô đầy đủ để tự vẽ lại hình
     ├── metrics_raw_for_plotting.csv     # bản CSV import Excel/Origin/R/Matplotlib
     ├── tables/                        # benchmark_{all,per-dataset,k_selection}.{csv,md,tex} + run.json + 4 bảng hardening (size distribution, multi-seed, statistical tests, ablation)
     └── figures/                       # 12 hình gộp (4 hình × {pdf,svg,png 300 DPI})
-        └── individual/                # 7 hình đơn lẻ × {png 300 DPI, pdf, svg} + README chỉ mục
+        └── individual/                # 11 hình đơn lẻ × {png 300 DPI, pdf, svg} + README chỉ mục
 ```
 
 ---
@@ -52,16 +53,16 @@ docs/report_pack/
 
 | ID | Tài liệu | File | Nội dung tóm tắt |
 | --- | --- | --- | --- |
-| US | User Stories | [01_user_stories/user_stories.md](01_user_stories/user_stories.md) | 18 stories, 6 epic, MoSCoW, AC Given/When/Then, use-case & sequence |
-| SRS | Đặc tả yêu cầu | [02_srs/srs.md](02_srs/srs.md) | FR-A1..FR-I7, NFR hiệu năng/bảo mật, Traceability Matrix |
-| SDD | Thiết kế hệ thống | [03_sdd/sdd.md](03_sdd/sdd.md) | Kiến trúc 3 tầng, Hybrid Storage, 15 API contract, 4 sequence diagram |
-| ERD | Thiết kế CSDL | [03_sdd/erd_database.md](03_sdd/erd_database.md) | ERD 8 bảng, Data Dictionary, lý do lưu trữ lai |
+| US | User Stories | [01_user_stories/user_stories.md](01_user_stories/user_stories.md) | 21 stories, 7 epic, MoSCoW, AC Given/When/Then, use-case & sequence |
+| SRS | Đặc tả yêu cầu | [02_srs/srs.md](02_srs/srs.md) | FR-A1..FR-I11, NFR hiệu năng/bảo mật/CI, Traceability Matrix |
+| SDD | Thiết kế hệ thống | [03_sdd/sdd.md](03_sdd/sdd.md) | Kiến trúc 3 tầng, Hybrid Storage, 18 API contract, 4 sequence diagram |
+| ERD | Thiết kế CSDL | [03_sdd/erd_database.md](03_sdd/erd_database.md) | ERD 9 bảng (thêm `audit_logs`), Data Dictionary, lý do lưu trữ lai |
 | PIPE | Pipeline đầu-cuối | [03_sdd/algorithm_diagrams/pipeline_end_to_end.md](03_sdd/algorithm_diagrams/pipeline_end_to_end.md) | 7 dataset → Marketing PROPOSAL, module mapping |
 | ALGO | Chi tiết 5 thuật toán | [03_sdd/algorithm_diagrams/clustering_algorithms.md](03_sdd/algorithm_diagrams/clustering_algorithms.md) | Công thức LaTeX, flowchart, ví dụ tính tay, độ phức tạp |
 | STD-00 | Tổng quan kiểm thử | [04_std_testing/std_overview.md](04_std_testing/std_overview.md) | Kim tự tháp, so sánh White/Black/E2E/Perf/Security, tổng hợp kết quả |
 | STD-01 | Hộp trắng | [04_std_testing/whitebox_report.md](04_std_testing/whitebox_report.md) | Coverage đầy đủ + 6 nhóm unit test cốt lõi |
-| STD-02 | Hộp đen | [04_std_testing/blackbox_report.md](04_std_testing/blackbox_report.md) | EP/BVA/Decision table, BB-01..17, Bug Log BUG-01..03 |
-| STD-03 | E2E UI | [04_std_testing/e2e_ui_report.md](04_std_testing/e2e_ui_report.md) | 2 kịch bản + bảng bước + **11 ảnh nhúng** |
+| STD-02 | Hộp đen | [04_std_testing/blackbox_report.md](04_std_testing/blackbox_report.md) | EP/BVA/Decision table, BB-01..34, Bug Log BUG-01..04 |
+| STD-03 | E2E UI | [04_std_testing/e2e_ui_report.md](04_std_testing/e2e_ui_report.md) | 2 kịch bản + bảng bước + **15 ảnh nhúng** |
 | STD-04 | Hiệu năng & bảo mật | [04_std_testing/performance_report.md](04_std_testing/performance_report.md) | Latency/p95, nút thắt, khuyến nghị scale, Security Assessment |
 | POC-00 | Tổng quan PoC | [05_poc_experiments/poc_summary.md](05_poc_experiments/poc_summary.md) | Mục tiêu, Success Criteria (SC-1..10), hướng phát triển |
 | POC-01 | Phân tích dữ liệu | [05_poc_experiments/dataset_analysis.md](05_poc_experiments/dataset_analysis.md) | 7 bộ dữ liệu chi tiết + khái quát hóa |
@@ -69,6 +70,7 @@ docs/report_pack/
 | POC-03 | Ứng dụng Marketing | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) | Cơ chế MKT-01..05, bảng chiến lược, giới hạn PROPOSAL |
 | POC-04 | Kiểm định thống kê | [05_poc_experiments/statistical_validation.md](05_poc_experiments/statistical_validation.md) | Cluster size distribution, multi-seed `mean ± std`, Friedman/Wilcoxon, ablation C7 & DBSCAN tuning |
 | POC-05 | Data lineage | [05_poc_experiments/data_lineage_per_dataset.md](05_poc_experiments/data_lineage_per_dataset.md) | Nguồn · join/subsample · cleaning · features cho cả 7 bộ + ma trận đối chiếu |
+| PAPER | Dàn ý bài báo | [05_poc_experiments/paper_draft_outline_vi.md](05_poc_experiments/paper_draft_outline_vi.md) | Cấu trúc IEEE/Springer/Scopus + trả lời 3 câu phản biện + link tới bảng/hình |
 
 ### 2.2 Bảng số liệu (`06_assets/tables/`)
 
@@ -111,9 +113,13 @@ docs/report_pack/
 `fig_ch_by_dataset`, `fig_ari_stability_by_dataset`, `fig_runtime_by_dataset`,
 `fig_dbscan_noise_comparison`, `fig_k_selection_curves`.
 
+v2.0 bổ sung 4 biểu đồ hardening (tổng 11 biểu đồ × 3 định dạng = 33 file):
+`fig_cluster_size_balance`, `fig_ablation_c7_vs_standard`, `fig_ablation_dbscan_tuning`,
+`fig_multiseed_stability` (sinh bằng `scripts/export_hardening_figures.py`).
+
 ### 2.6 Ảnh UI (`04_std_testing/screenshots/`)
 
-11 ảnh: từ `01_login_empty.png` (đăng nhập) → `04_admin_upload_invalid_400.png` (lỗi upload) → `05..07` (kết quả & marketing admin) → `08` (ingestion admin) → `09..11` (giao diện marketer read-only). Xem chú thích từng ảnh tại [e2e_ui_report.md §4](04_std_testing/e2e_ui_report.md).
+11 ảnh gốc: từ `01_login_empty.png` (đăng nhập) → `04_admin_upload_invalid_400.png` (lỗi upload) → `05..07` (kết quả & marketing admin) → `08` (ingestion admin) → `09..11` (giao diện marketer read-only). v2.0 bổ sung `12_v2_export_buttons.png`, `13_v2_compare_runs.png`, `14_v2_admin_audit_logs.png`, `15_v2_marketer_audit_locked.png`. Xem chú thích từng ảnh tại [e2e_ui_report.md §4](04_std_testing/e2e_ui_report.md).
 
 ---
 
@@ -140,6 +146,8 @@ docs/report_pack/
 | **Data lineage 7 bộ dữ liệu** | [05_poc_experiments/data_lineage_per_dataset.md](05_poc_experiments/data_lineage_per_dataset.md) |
 | **Phần ứng dụng kinh doanh / marketing** | [05_poc_experiments/marketing_implications.md](05_poc_experiments/marketing_implications.md) |
 | **Kết luận tính khả thi (PoC)** | [05_poc_experiments/poc_summary.md](05_poc_experiments/poc_summary.md) |
+| **Dàn ý bài báo + trả lời phản biện** | [05_poc_experiments/paper_draft_outline_vi.md](05_poc_experiments/paper_draft_outline_vi.md) |
+| **Lịch sử phiên bản** | [CHANGELOG.md](../../CHANGELOG.md) |
 
 ---
 

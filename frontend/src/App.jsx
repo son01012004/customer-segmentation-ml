@@ -17,6 +17,9 @@ import AlgorithmTable from "./components/AlgorithmTable.jsx";
 import SegmentCards from "./components/SegmentCards.jsx";
 import MarketingPanel from "./components/MarketingPanel.jsx";
 import IngestionPanel from "./components/IngestionPanel.jsx";
+import ExportButtons from "./components/ExportButtons.jsx";
+import CompareRuns from "./components/CompareRuns.jsx";
+import AuditLogPanel from "./components/AuditLogPanel.jsx";
 import Login from "./components/Login.jsx";
 
 const ARCHETYPE_COLORS = {
@@ -28,7 +31,7 @@ const ARCHETYPE_COLORS = {
   OTHER: "#94a3b8",
 };
 
-const TABS = ["Upload & Run", "Results", "Ingestion"];
+const TABS = ["Upload & Run", "Results", "Ingestion", "Audit Log"];
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -40,6 +43,7 @@ export default function App() {
   const [selectedDataset, setSelectedDataset] = useState("");
   const [job, setJob] = useState(null);
   const [result, setResult] = useState(null);
+  const [runs, setRuns] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -76,6 +80,14 @@ export default function App() {
     if (user) refreshDatasets();
   }, [user, refreshDatasets]);
 
+  useEffect(() => {
+    if (!user) return;
+    api
+      .listResults()
+      .then(setRuns)
+      .catch(() => setRuns([]));
+  }, [user, result]);
+
   async function handleUpload(event) {
     event.preventDefault();
     if (!file) return;
@@ -97,6 +109,7 @@ export default function App() {
     if (!selectedDataset) return;
     setBusy(true);
     setError("");
+    setJob(null);
     setResult(null);
     try {
       const submitted = await api.runJob({
@@ -205,9 +218,12 @@ export default function App() {
           {!result && <p className="muted">Run the pipeline first to see results here.</p>}
           {result && (
             <>
-              <h2>
-                {result.dataset_name} · k = {result.chosen_k}
-              </h2>
+              <div className="results-head">
+                <h2>
+                  {result.dataset_name} · k = {result.chosen_k}
+                </h2>
+                <ExportButtons runId={result.run_id} />
+              </div>
               <div className="charts">
                 <div className="chart">
                   <h3>Algorithm comparison (silhouette)</h3>
@@ -245,14 +261,20 @@ export default function App() {
                 </div>
               </div>
               <AlgorithmTable rows={result.algorithms} />
-              <SegmentCards segments={result.segments} colors={ARCHETYPE_COLORS} />
+              <SegmentCards
+                segments={result.segments}
+                colors={ARCHETYPE_COLORS}
+                runId={result.run_id}
+              />
               <MarketingPanel marketing={result.marketing} />
+              <CompareRuns runs={runs} initialRunA={result.run_id} />
             </>
           )}
         </section>
       )}
 
       {tab === "Ingestion" && <IngestionPanel readOnly={!isAdmin} />}
+      {tab === "Audit Log" && <AuditLogPanel isAdmin={isAdmin} />}
         </>
       )}
     </div>

@@ -38,6 +38,25 @@ Thư mục này chứa **từng biểu đồ đơn lẻ** (một panel / một m
 
 ---
 
+## 1b. Hình hardening v2.0 (Peer-Review Hardening · Phase 1–3)
+
+Sinh bằng script nhẹ `scripts/export_hardening_figures.py` (chỉ đọc 2 bảng CSV hardening đã đo:
+`cluster_size_distribution.csv`, `ablation_study.csv`, `multiseed_summary.csv`; **không chạy lại ML**):
+
+```bash
+.venv/bin/python scripts/export_hardening_figures.py
+```
+
+| # | File (gốc) | Loại biểu đồ | Metric / dữ liệu nguồn | Ý nghĩa & gợi ý luận điểm |
+| - | --- | --- | --- | --- |
+| 8 | `fig_cluster_size_balance` | 100% stacked bar (dataset × algorithm, chỉ `SUCCESS`) | `cluster_size_distribution.csv` → `pct_largest_cluster`, `pct_smallest_cluster` | Cân bằng kích thước cụm. Gợi ý: REES46 K-Means/GMM/FCM = **77.2%/22.8%** là hình học thật của k=2, không phải dồn 95–99%; DBSCAN Retail II = **99.86%/0.14%** là artefact → phải đọc kèm Silhouette. Đường đỏ 95% đánh dấu ngưỡng suy biến. |
+| 9 | `fig_ablation_c7_vs_standard` | Grouped bar 3 panel (Silhouette, DBI, CH log) | `ablation_study.csv` → `experiment=preprocessing_pipeline` | StandardScaler vs C7 (Median+Yeo-Johnson+Robust). Gợi ý: C7 giảm DBI và tăng CH rõ ở Online Retail/Retail II nhưng không đồng nhất trên mọi dataset → kết luận là "đánh đổi", không phải "C7 tốt hơn". |
+| 10 | `fig_ablation_dbscan_tuning` | Grouped bar 3 panel (Noise %, #clusters, Silhouette) | `ablation_study.csv` → `experiment=dbscan_tuning` | Trước/sau tune DBSCAN (PCA 3D + k-distance + grid). Gợi ý: noise giảm từ **68.86%/65.86%** → **1.08%/1.31%** (Retail / Retail II) và Silhouette từ âm lên 0.4453/0.5859 → tuning là bắt buộc, không phải tùy chọn. |
+| 11 | `fig_multiseed_stability` | Grouped bar + yerr, panel phụ max std | `multiseed_summary.csv` → `ari_mean`, `ari_std` (5 seed) | Ổn định qua 5 seed của K-Means/GMM/FCM trên 7 dataset. Gợi ý: ARI ≥ **0.9809** (GMM Synthetic), std ≤ 0.0098 → nhãn cụm tái lập gần như tuyệt đối; khác biệt metric giữa thuật toán **không** đến từ seed. |
+
+
+---
+
 ## 2. Gợi ý chèn vào bài báo
 
 | Mục bài báo | Hình nên dùng |
@@ -47,6 +66,7 @@ Thư mục này chứa **từng biểu đồ đơn lẻ** (một panel / một m
 | Chương thực nghiệm — hiệu năng | 5 |
 | Phần thảo luận DBSCAN | 6 (noise/degenerate) |
 | Phần chọn số cụm k | 7 (k-selection curves) |
+| Phần phản biện kết quả / độ tin cậy | 8 (cân bằng cụm), 9–10 (ablation), 11 (multi-seed) |
 
 Khi chèn, giữ caption đúng nguyên văn metric và đơn vị, tránh gắn nhãn "best"/"winner" cho bất kỳ thuật toán nào
 (AGENTS.md §2.5) — dự án chưa có final research approval.

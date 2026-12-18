@@ -1,6 +1,6 @@
 # 02 · Software Requirements Specification (SRS)
 
-> **Dự án:** Customer Segmentation ML · **Phiên bản:** 1.0 · **Ngày:** 2026-12-17
+> **Dự án:** Customer Segmentation ML · **Phiên bản:** 2.0 (v2.0) · **Ngày:** 2026-12-18
 > **Chuẩn tham chiếu:** IEEE 830 (mô phỏng cấu trúc) · **Người soạn:** Principal Systems Analyst
 > **Nguồn sự thật kỹ thuật:** codebase hiện tại (`backend/app/`, `src/customer_segmentation/`, `frontend/src/`)
 
@@ -222,6 +222,10 @@ flowchart LR
 | **FR-I5** | Migrations | Alembic `alembic_version` quản lý schema PostgreSQL; `create_all` là no-op khi đã migrate. | alembic config | bảng | `alembic upgrade head` khi khởi động Docker | system |
 | **FR-I6** | Bootstrap DB | `_bootstrap_database` bind engine từ settings, `Base.metadata.create_all` cho dev/test. | settings | engine | idempotent | system |
 | **FR-I7** | Paper artifacts | `scripts/render_benchmark_figures.py` xuất bảng `.csv/.md/.tex` và hình sang `reports/paper_tables`, `reports/figures`. | benchmark records | tables/figures | không commit generated report | admin |
+| **FR-I8** | Xuất kết quả run | `GET /api/results/{run_id}/export?format=csv|xlsx`. CSV dùng `utf-8-sig` (UTF-8 + BOM) để Excel đọc đúng tiếng Việt; XLSX sinh bằng `openpyxl`. | run_id, format | file tải về (`text/csv` hoặc `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) | 404 unknown run; 422 format lạ | admin, marketer |
+| **FR-I9** | So sánh 2 run | `GET /api/runs/compare?run_ids=<a>&run_ids=<b>` trả metric từng run, tỷ trọng phân khúc và ma trận chuyển dịch; cờ `comparable_customers` báo khi 2 run không cùng tập khách hàng. | run_ids | `CompareRunsResponse` | 4xx khi run_id trùng/không tồn tại | admin |
+| **FR-I10** | Audit log API | `GET /api/audit-logs` (admin-only) đọc bảng `audit_logs`; mỗi bản ghi: actor, action, target_type, `target_id` (chuỗi, không FK cứng), timestamp UTC. | — | danh sách audit | marketer → **403** | admin |
+| **FR-I11** | Ghi audit log | `backend/app/audit.py` ghi một bản ghi cho mỗi thao tác nhạy cảm (upload/xoá dataset, chạy job, lập lịch ingestion…). Bản ghi tồn tại độc lập với đối tượng bị xoá. | actor, action, target | dòng `audit_logs` | append-only | system |
 
 ---
 
@@ -270,6 +274,9 @@ Nguồn: `scripts/run_load_smoke.py` → `reports/testing/load_smoke.json`, tóm
 | **NFR-SEC5** | Giới hạn tải lên | `CS_MAX_UPLOAD_MB=256` → 413 |
 | **NFR-SEC6** | ID an toàn đường dẫn | `_check_id` regex `^[A-Za-z0-9_-]{1,80}$` chống path traversal |
 | **NFR-SEC7** | Secret cấu hình qua môi trường | `CS_JWT_SECRET` (mặc định dev-only, cảnh báo đổi khi production) |
+| **NFR-SEC8** | Fail-fast production | Khi `CS_ENV=production`, `Settings` từ chối khởi động nếu `JWT_SECRET` rỗng hoặc bằng giá trị dev mặc định, hoặc CORS chứa `*` | `backend/app/settings.py` |
+| **NFR-SEC9** | CORS mặc định hẹp | Mặc định chỉ cho `http://localhost:5173` và `http://localhost:8080` (không `*`) |
+| **NFR-SEC10** | Audit trail bất biến | `audit_logs.target_id` là chuỗi không FK cứng → xoá đối tượng không xoá lịch sử; chỉ admin đọc được |
 
 ### 4.5 Khả năng bảo trì & Tái lập khoa học
 
@@ -277,6 +284,7 @@ Nguồn: `scripts/run_load_smoke.py` → `reports/testing/load_smoke.json`, tóm
 | --- | --- | --- |
 | **NFR-M1** | Tách biệt web tier / research core | ADR-0010, import blocklist tests |
 | **NFR-M2** | Chất lượng mã | `ruff check .` = 0 lỗi; `black --check .` |
+| **NFR-M2b** | CI/CD | GitHub Actions (`.github/workflows/ci.yml`) chạy backend `ruff` + `black --check` + `pytest` và frontend `vitest` + `vite build` trên mỗi push/PR |
 | **NFR-M3** | Kiểm thử | 3716 pass / 0 fail / 1 skip có chủ đích; coverage web tier 93%, module lõi 89–100% |
 | **NFR-M4** | Tái lập kết quả | seed cố định, `random_seed_used` ghi trung thực, `supports_random_state` phản ánh thật |
 | **NFR-M5** | Provenance | SHA-256 file gốc + canonical; manifest/index/audit đầy đủ |
@@ -309,6 +317,9 @@ Nguồn: `scripts/run_load_smoke.py` → `reports/testing/load_smoke.json`, tóm
 | US-16 | FR-E1..E5, NFR-M4 | `POST /api/jobs/run` (`seed`) | các adapter `clustering/*.py` |
 | US-17 | FR-B6, FR-C5, FR-I2, NFR-M5 | `POST /api/datasets/upload`; ingestion | `backend/app/datasets.py`, `ingestion/store.py`, `backend/app/db/models.py` |
 | US-18 | FR-I4, FR-I5, FR-I6 | `GET /api/health` | `backend/app/main.py`, `docker-compose.yml` |
+| US-19 | FR-I8 | `GET /api/results/{run_id}/export` | `backend/app/export.py`, `frontend/src/components/ExportButtons.jsx` |
+| US-20 | FR-I9 | `GET /api/runs/compare` | `backend/app/compare.py`, `frontend/src/components/CompareRuns.jsx` |
+| US-21 | FR-I10, FR-I11 | `GET /api/audit-logs` | `backend/app/audit.py`, `backend/app/db/models.py` (`AuditLog`), `frontend/src/components/AuditLogPanel.jsx` |
 | *(hạ tầng)* | FR-D1..D6 | *(internal ETL)* | `benchmark/cross_dataset.py`, `transformation/pipeline.py` |
 | *(hạ tầng)* | FR-E6 | *(internal DBSCAN tuning)* | `clustering/dbscan_tuning.py` |
 | *(hạ tầng)* | FR-I7 | *(CLI script)* | `scripts/render_benchmark_figures.py` |
@@ -331,7 +342,8 @@ Nguồn: `scripts/run_load_smoke.py` → `reports/testing/load_smoke.json`, tóm
 | Biến | Mặc định | Mục đích |
 | --- | --- | --- |
 | `CS_BACKEND_HOME` | `backend/var` | Gốc dữ liệu runtime |
-| `CS_CORS_ORIGINS` | `http://localhost:5173` | Origin FE được phép |
+| `CS_ENV` | `development` | `development` \| `production`; production bật fail-fast bảo mật |
+| `CS_CORS_ORIGINS` | `http://localhost:5173,http://localhost:8080` | Origin FE được phép (không dùng `*` ở production) |
 | `CS_MAX_UPLOAD_MB` | `256` | Giới hạn upload (413) |
 | `CS_JOB_WORKERS` | `2` | Số worker chạy job |
 | `CS_DATABASE_URL` | `sqlite:///backend/var/app.db` (nếu trống) | URL DB (Docker dùng `postgresql+psycopg://…`) |
