@@ -1,0 +1,21 @@
+{
+  "k_values": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "sensitivity_k": [
+    3,
+    4,
+    5
+  ],
+  "sensitivity_datasets": [
+    "online_retail",
+    "rees46",
+    "synthetic"
+  ],
+  "seed": 42,
+  "metric_cap": 20000
+}
