@@ -304,6 +304,35 @@ cp reports/paper_figures/* docs/report_pack/06_assets/figures/
 
 ---
 
+## Reproducibility (ICISN 2027)
+
+Để tái tạo kết quả trong bài ICISN 2027 từ bản phát hành được gắn tag:
+
+```bash
+git checkout v2.0.0
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+pip install -e ".[dev,api]"
+```
+
+Chạy lại benchmark chính, kiểm định thống kê và độ nhạy `k`:
+
+```bash
+python scripts/run_cross_dataset_benchmark.py
+python scripts/run_statistical_validation.py
+python scripts/run_k_sensitivity_validation.py
+```
+
+Các dataset **Synthetic** và **VN Marketplace** do tác giả sinh bằng script có seed;
+không cần tải từ nguồn ngoài. Online Retail, Online Retail II, Olist, REES46 và Amazon
+là dataset bên ngoài, phải tuân thủ điều khoản bản quyền của từng nguồn; không commit
+dữ liệu thô vào Git. Xem chi tiết tại
+[`docs/data_dictionary/dataset_provenance.md`](./docs/data_dictionary/dataset_provenance.md).
+
+---
+
 ## 4. Xử lý sự cố thường gặp (Troubleshooting)
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách khắc phục |
