@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "customer-segmentation-ml"
-version = "0.1.0"
+version = "2.0.0"
 description = "Customer segmentation using unsupervised machine learning on UCI Online Retail data."
 readme = "README.md"
 requires-python = ">=3.11"
