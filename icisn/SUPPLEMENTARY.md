@@ -10,13 +10,14 @@ The benchmark harness uses an eight-column canonical transaction schema: `Invoic
 
 | Group | Columns |
 |---|---|
-| RFM and recency/tenure (5) | `Recency`, `Frequency`, `Monetary`, `TenureDays`, `ActiveDays` |
-| Frequency and volume (5) | `TotalQuantity`, `AverageQuantity`, `BasketSize`, `ProductsPerInvoice`, `PurchaseFrequency` |
-| Monetary and order value (4) | `AverageInvoiceValue`, `AverageTransactionValue`, `AvgUnitPrice`, `TotalMonetary` |
-| Timing and purchase span (3) | `PurchaseIntervalMean`, `PurchaseIntervalStd`, `PurchaseSpan` |
-| Cancellation and return (2) | `CancellationRate`, `ReturnRate` |
+| RFM, value, and lifecycle (6) | `Recency`, `Frequency`, `Monetary`, `TotalQuantity`, `TenureDays`, `ActiveDays` |
+| Basket and product measures (2) | `DistinctProducts`, `AverageBasketSize` |
+| Invoice and unit-price measures (3) | `DistinctInvoiceCount`, `AverageTransactionValue`, `AvgUnitPrice` |
+| Purchase rhythm (1) | `PurchaseInterval` |
+| Cancellation and return counts/ratio (3) | `CancellationCount`, `ReturnCount`, `CancellationRatio` |
+| Log-compressed derived features (4) | `log1p_Frequency`, `log1p_Monetary`, `log1p_TotalQuantity`, `log1p_AverageTransactionValue` |
 
-These names follow the paper's feature-group reporting and `docs/report_pack/05_poc_experiments/data_lineage_per_dataset.md`. The same document records the benchmark-level construction semantics, including positive-purchase filtering and the C7 matrix pipeline. Benchmark C7 applies median imputation, Yeo–Johnson transformation, and RobustScaler to the numeric feature matrix; silhouette computation is capped at 20,000 sampled points with seed 42.
+These 19 names are taken directly from `build_customer_features` in `src/customer_segmentation/benchmark/cross_dataset.py`. The same document records the benchmark-level construction semantics, including positive-purchase filtering and the C7 matrix pipeline. Benchmark C7 applies median imputation, Yeo–Johnson transformation, and RobustScaler to the numeric feature matrix; silhouette computation is capped at 20,000 sampled points with seed 42.
 
 ### 1.2 Domain-specific extras and resulting dimensionality
 
@@ -40,7 +41,7 @@ The benchmark configuration uses `seed = 42` in `run_benchmark` and in the K-Mea
 |---|---|
 | K-Means | K-Means++ initialization (`init = "k-means++"`), `n_init = 10`, `random_state = 42`; `k = 2` selected by the benchmark K-Means silhouette sweep over `k = 2–6` |
 | Agglomerative Clustering | Ward linkage (`linkage = "ward"`), Euclidean distance; deterministic |
-| DBSCAN | Three-dimensional whitened PCA input; `k = 5` k-distance seeding at the 90th percentile; `eps = eps_seed_q90 × {0.5, 0.75, 1.0, 1.25, 1.5, 2.0}`; `min_samples ∈ {5, 10}`; tuning capped at 10,000 points |
+| DBSCAN | Three-dimensional whitened PCA input; `k = 5` k-distance seeding at the 90th percentile; `eps = eps_seed_q90 × {0.5, 0.75, 1.0, 1.25, 1.5, 2.0}`; `min_samples ∈ {5, 10}`; tuning capped at 10,000 points; among non-degenerate grid points with at least 2 clusters and noise ratio `<= 50%`, select the configuration with the highest silhouette (fallback: largest `eps` with at least 2 clusters) |
 | GMM | `covariance_type = "full"`, `random_state = 42`; EM initialization from the adapter |
 | Fuzzy C-Means | Fuzziness `m = 2.0`, `random_state = 42`; Dirichlet membership initialization |
 
